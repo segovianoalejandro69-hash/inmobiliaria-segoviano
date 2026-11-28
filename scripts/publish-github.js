@@ -121,10 +121,9 @@ async function main() {
   const remoteUrl = `https://github.com/${owner}/${repo}.git`;
   const remotes = await git.listRemotes({ fs, dir: ROOT });
   if (remotes.some((r) => r.remote === 'origin')) {
-    await git.setRemote({ fs, dir: ROOT, remote: 'origin', url: remoteUrl });
-  } else {
-    await git.addRemote({ fs, dir: ROOT, remote: 'origin', url: remoteUrl });
+    await git.deleteRemote({ fs, dir: ROOT, remote: 'origin' });
   }
+  await git.addRemote({ fs, dir: ROOT, remote: 'origin', url: remoteUrl });
 
   const credentials = () => ({ username: 'x-access-token', password: token });
   await git.push({
