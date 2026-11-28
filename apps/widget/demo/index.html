@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Demo — Widget de Nexo Inbox</title>
+    <style>
+      :root { color-scheme: light; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        color: #0F172A;
+        background: #F8FAFC;
+      }
+      main { max-width: 760px; margin: 0 auto; padding: 64px 24px 140px; }
+      h1 { font-size: clamp(28px, 5vw, 44px); margin: 0 0 12px; letter-spacing: -0.03em; }
+      p.lead { font-size: 17px; color: #64748B; margin: 0 0 32px; }
+      .card {
+        background: #fff;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        padding: 20px 22px;
+      }
+      h2 { font-size: 16px; margin: 0 0 12px; }
+      pre {
+        margin: 0;
+        padding: 16px;
+        overflow-x: auto;
+        border: 1px solid #E2E8F0;
+        border-radius: 8px;
+        background: #F8FAFC;
+        color: #0F172A;
+        font-size: 12.5px;
+        line-height: 1.6;
+      }
+      ul { color: #64748B; line-height: 1.8; }
+      code { background: #EFF6FF; color: #1D4ED8; border-radius: 4px; padding: 2px 5px; font-size: 13px; }
+      .hint { margin-top: 22px; font-size: 13px; color: #64748B; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Widget de Nexo Inbox</h1>
+      <p class="lead">Un único <code>&lt;script&gt;</code>, configurado con atributos <code>data-*</code>. El botón de abajo carga el bundle construido en <code>dist/widget.js</code>.</p>
+
+      <div class="card">
+        <h2>Snippet de integración</h2>
+        <pre>&lt;script src="https://tu-dominio/widget.js"
+  data-api-url="http://localhost:3001/api/v1"
+  data-widget-id="nexo-default"
+  data-title="Soporte Nexo"
+  data-subtitle="Respondemos en minutos"
+  data-color="#1D4ED8"
+  data-position="bottom-right"
+  data-greeting="¡Hola! ¿En qué podemos ayudarte?"&gt;
+&lt;/script&gt;</pre>
+      </div>
+
+      <div class="card" style="margin-top: 18px">
+        <h2>Qué probar</h2>
+        <ul>
+          <li>Envía un mensaje con <code>Enter</code> (usa <code>Mayús + Enter</code> para salto de línea).</li>
+          <li>Recarga la página: el <code>conversationId</code> se recupera de <code>localStorage</code>.</li>
+          <li>Con la API apagada verás el estado «Sin conexión» y el botón «Reintentar».</li>
+          <li>Si la página carga <code>socket.io-client</code>, el widget usaSocket.io; si no, sondea cada 4 s.</li>
+        </ul>
+      </div>
+
+      <p class="hint">Para ver esta demo: <code>npm run build</code> y abre este archivo en el navegador.</p>
+    </main>
+
+    <!-- El bundle se genera con `npm run build`. Ajusta la URL base a tu despliegue. -->
+    <script src="../dist/widget.js"
+      data-api-url="http://localhost:3001/api/v1"
+      data-widget-id="nexo-default"
+      data-title="Soporte Nexo"
+      data-subtitle="Respondemos en minutos"
+      data-color="#1D4ED8"
+      data-position="bottom-right"
+      data-greeting="¡Hola! 👋 ¿En qué podemos ayudarte hoy?"></script>
+  </body>
+</html>

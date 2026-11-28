@@ -1,0 +1,19 @@
+{
+  "name": "@nexo-inbox/widget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Widget de chat embebible de Nexo Inbox (bundle IIFE único).",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/widget.js",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2",
+    "vite": "^6.3.5"
+  }
+}

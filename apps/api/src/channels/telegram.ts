@@ -1,0 +1,90 @@
+import type { ChannelAdapter, InboundMessage, SendInput, VerifyContext } from './types';
+import { asArray, asRecord, asString, firstString } from './utils';
+import { verifyVerifyToken } from '../security/hmac';
+import { ConfigurationError } from '../domain/errors';
+
+/** Telegram Bot API. La verificación usa el secret token configurado en setWebhook. */
+export class TelegramAdapter implements ChannelAdapter {
+  readonly id = 'TELEGRAM' as const;
+  readonly name = 'Telegram';
+  readonly description = 'Bot de Telegram con actualizaciones push y envío por Bot API.';
+  readonly icon = 'Send';
+  readonly webhookPath = '/api/v1/webhooks/TELEGRAM';
+  readonly envKeys = ['TELEGRAM_BOT_TOKEN'];
+  readonly docsUrl = 'https://core.telegram.org/bots/api';
+  readonly requiredKeys = ['bot_token'];
+
+  verify(context: VerifyContext): boolean {
+    const token = context.credentials.bot_token || context.credentials.secret_token;
+    if (!token) {
+      console.warn('[TELEGRAM] sin_configurar: no hay bot token; webhook rechazado.');
+      return false;
+    }
+    const header = context.request.headers['x-telegram-bot-api-secret-token'];
+    const received = Array.isArray(header) ? header[0] : header;
+    // Telegram envía el secret token configurado en setWebhook; por defecto usamos el bot token.
+    const query = context.request.query as Record<string, unknown>;
+    return verifyVerifyToken(token, received ?? firstString(query.secret_token));
+  }
+
+  async receive(payload: unknown, _context: VerifyContext): Promise<InboundMessage[]> {
+    const data = asRecord(payload);
+    const message = asRecord(data.message ?? data.edited_message ?? data.channel_post);
+    const chat = asRecord(message.chat);
+    const from = asRecord(message.from);
+    const fromId = firstString(chat.id, from.id);
+    const body = firstString(message.text, message.caption);
+    if (!fromId || !body) return [];
+    return [
+      {
+        externalId: firstString(message.message_id) || `tg:${Date.now()}:${fromId}`,
+        conversationExternalId: fromId,
+        contactExternalId: fromId,
+        contact: {
+          name: [firstString(from.first_name), firstString(from.last_name)].filter(Boolean).join(' ') || undefined,
+          attributes: { username: firstString(from.username), chatId: asString(chat.id) },
+        },
+        body,
+        sentAt: message.date ? new Date(Number(message.date) * 1000) : undefined,
+      },
+    ];
+  }
+
+  async send(input: SendInput): Promise<{ externalId?: string; provider: string; delivered: boolean }> {
+    const token = input.credentials.bot_token;
+    if (!token) {
+      console.warn(`[TELEGRAM] sin_configurar para conversación ${input.conversationId}; no se envía mensaje.`);
+      throw new ConfigurationError('TELEGRAM');
+    }
+    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: input.to, text: input.body }),
+    });
+    if (!response.ok) throw new Error(`Telegram respondió ${response.status}: ${await response.text()}`);
+    const data = (await response.json()) as { result?: { message_id?: number } };
+    return { externalId: data.result?.message_id?.toString(), provider: 'telegram', delivered: true };
+  }
+
+  async test(credentials: Record<string, string>): Promise<{ ok: boolean; message: string }> {
+    if (!credentials.bot_token) throw new ConfigurationError('TELEGRAM');
+    const response = await fetch(`https://api.telegram.org/bot${credentials.bot_token}/getMe`);
+    if (!response.ok) return { ok: false, message: `Telegram respondió ${response.status}` };
+    const data = (await response.json()) as { result?: { username?: string } };
+    return { ok: true, message: `Bot @${data.result?.username ?? 'desconocido'} accesible.` };
+  }
+}
+
+/** Registra el webhook real en Telegram (llamado desde /integrations/:channel/test si se desea). */
+export async function registerTelegramWebhook(token: string, url: string, secretToken: string): Promise<boolean> {
+  const response = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url, secret_token: secretToken }),
+  });
+  return response.ok;
+}
+
+export function collectUpdates(payload: unknown): unknown[] {
+  return asArray(asRecord(payload).result);
+}

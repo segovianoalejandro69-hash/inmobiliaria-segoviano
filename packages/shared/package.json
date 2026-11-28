@@ -1,0 +1,21 @@
+{
+  "name": "@nexo/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tipos compartidos entre la API, el frontend y el widget de Nexo Inbox.",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.2"
+  }
+}

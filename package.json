@@ -1,0 +1,27 @@
+{
+  "name": "nexo-inbox",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CRM conversacional propio, de un solo inbox unificado (implementación original).",
+  "license": "MIT",
+  "scripts": {
+    "install:all": "npm install --prefix apps/api && npm install --prefix apps/web && npm install --prefix apps/widget && npm install",
+    "dev:api": "npm run dev --prefix apps/api",
+    "dev:web": "npm run dev --prefix apps/web",
+    "dev": "npm run dev:api & npm run dev:web",
+    "build": "npm run build --prefix apps/api && npm run build --prefix apps/web && npm run build --prefix apps/widget",
+    "db:generate": "npm run db:generate --prefix apps/api",
+    "db:migrate": "npm run db:migrate --prefix apps/api",
+    "db:seed": "npm run db:seed --prefix apps/api",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\" --ignore-path .gitignore",
+    "publish:github": "node scripts/publish-github.js"
+  },
+  "devDependencies": {
+    "isomorphic-git": "^1.32.4",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

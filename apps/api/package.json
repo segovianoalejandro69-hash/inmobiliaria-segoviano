@@ -1,0 +1,52 @@
+{
+  "name": "@nexo/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "API de Nexo Inbox: bandeja única omnicanal, RBAC, RAG y webhooks firmados.",
+  "license": "MIT",
+  "main": "dist/apps/api/src/server.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/apps/api/src/server.js",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.2",
+    "@nexo/shared": "file:../../packages/shared",
+    "@prisma/client": "^6.16.2",
+    "argon2": "^0.43.0",
+    "bullmq": "^5.41.0",
+    "dotenv": "^16.4.7",
+    "fastify": "^5.2.1",
+    "imapflow": "^1.0.183",
+    "ioredis": "^5.4.2",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "^7.0.3",
+    "socket.io": "^4.8.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.8",
+    "@types/node": "^22.13.1",
+    "@types/nodemailer": "^6.4.17",
+    "prisma": "^6.16.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.9.2"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "argon2@0.43.1": true,
+    "esbuild@0.28.2": true,
+    "msgpackr-extract@3.0.7": true,
+    "prisma@6.19.3": true
+  }
+}

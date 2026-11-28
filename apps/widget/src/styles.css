@@ -1,0 +1,428 @@
+/* Nexo Inbox — estilos propios del widget embebible.
+   Azul como color de trabajo, guinda como acento puntual, superficies planas.
+   Todo queda encapsulado bajo .nw-root para no afectar a la página anfitriona. */
+
+.nw-root {
+  --nw-color: #1D4ED8;
+  --nw-color-soft: #EFF6FF;
+  --nw-accent: #A61C3C;
+  --nw-accent-deep: #8E1733;
+  --nw-accent-soft: #FCEEF2;
+  --nw-ink: #0F172A;
+  --nw-muted: #64748B;
+  --nw-surface: #FFFFFF;
+  --nw-soft: #F8FAFC;
+  --nw-line: #E2E8F0;
+  --nw-danger: #8E1733;
+  --nw-radius: 8px;
+  --nw-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+
+  position: fixed;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--nw-ink);
+  direction: ltr;
+}
+
+.nw-root *,
+.nw-root *::before,
+.nw-root *::after {
+  box-sizing: border-box;
+}
+
+.nw-root [hidden] {
+  display: none !important;
+}
+
+.nw-root--bottom-right { right: 20px; bottom: 20px; align-items: flex-end; }
+.nw-root--bottom-left { left: 20px; bottom: 20px; align-items: flex-start; }
+.nw-root--top-right { right: 20px; top: 20px; flex-direction: column-reverse; align-items: flex-end; }
+.nw-root--top-left { left: 20px; top: 20px; flex-direction: column-reverse; align-items: flex-start; }
+
+/* ---------------------------------------------------------- Lanzador */
+
+.nw-launcher {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nw-radius);
+  color: #fff;
+  background: var(--nw-color);
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.nw-launcher:hover { background: color-mix(in srgb, var(--nw-color) 90%, var(--nw-ink)); }
+.nw-launcher:active { transform: scale(0.98); }
+
+.nw-icon {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+  display: block;
+}
+
+.nw-launcher .nw-icon { width: 25px; height: 25px; }
+
+/* Guinda solo donde aporta información: mensajes nuevos. */
+.nw-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--nw-surface);
+  border-radius: 6px;
+  background: var(--nw-accent);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* ------------------------------------------------------------ Panel */
+
+.nw-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(382px, calc(100vw - 32px));
+  max-height: min(620px, calc(100dvh - 120px));
+  overflow: hidden;
+  border: 1px solid var(--nw-line);
+  border-radius: var(--nw-radius);
+  background: var(--nw-surface);
+  box-shadow: var(--nw-shadow);
+  animation: nw-appear 140ms ease-out;
+}
+
+@keyframes nw-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.nw-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 14px;
+  color: #fff;
+  background: var(--nw-color);
+}
+
+.nw-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.nw-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: var(--nw-radius);
+  background: transparent;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Detalle de marca: punto guinda discreto en el avatar. */
+.nw-avatar::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--nw-color);
+  border-radius: 50%;
+  background: var(--nw-accent);
+}
+
+.nw-heading-group { min-width: 0; }
+
+.nw-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nw-subtitle {
+  margin: 1px 0 0;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nw-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nw-radius);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.nw-close:hover { background: rgba(255, 255, 255, 0.14); }
+.nw-close .nw-icon { width: 17px; height: 17px; }
+
+.nw-greeting {
+  margin: 14px 14px 0;
+  padding: 11px 12px;
+  border: 1px solid var(--nw-line);
+  border-radius: var(--nw-radius);
+  background: var(--nw-color-soft);
+  color: var(--nw-muted);
+  font-size: 13px;
+}
+
+.nw-messages {
+  flex: 1 1 auto;
+  min-height: 140px;
+  overflow-y: auto;
+  padding: 16px 14px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  scroll-behavior: smooth;
+}
+
+.nw-message {
+  display: flex;
+  max-width: 88%;
+}
+
+.nw-message--own { align-self: flex-end; justify-content: flex-end; }
+.nw-message--agent { align-self: flex-start; justify-content: flex-start; }
+
+.nw-bubble {
+  padding: 9px 12px 6px;
+  border: 1px solid var(--nw-line);
+  border-radius: var(--nw-radius);
+  background: var(--nw-soft);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.nw-message--own .nw-bubble {
+  border-color: transparent;
+  color: #fff;
+  background: var(--nw-color);
+}
+
+.nw-message--pending .nw-bubble { opacity: 0.6; }
+
+.nw-bubble-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.nw-bubble-time {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  text-align: right;
+  color: var(--nw-muted);
+}
+
+.nw-message--own .nw-bubble-time { color: rgba(255, 255, 255, 0.72); }
+
+.nw-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 16px 8px;
+  color: var(--nw-muted);
+  font-size: 11.5px;
+}
+
+.nw-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nw-muted);
+}
+
+/* Guinda también marca el estado "En línea". */
+.nw-root[data-connection="online"] .nw-status-dot { background: var(--nw-accent); }
+.nw-root[data-connection="offline"] .nw-status-dot { background: var(--nw-danger); }
+
+.nw-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 14px 8px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--nw-accent) 24%, white);
+  border-radius: var(--nw-radius);
+  background: var(--nw-accent-soft);
+  color: var(--nw-accent-deep);
+  font-size: 12px;
+}
+
+.nw-error-text { flex: 1; min-width: 0; }
+
+.nw-retry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border: 1px solid currentColor;
+  border-radius: var(--nw-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.nw-retry .nw-icon { width: 14px; height: 14px; }
+
+.nw-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--nw-line);
+}
+
+.nw-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  max-height: 120px;
+  padding: 9px 11px;
+  resize: none;
+  border: 1px solid var(--nw-line);
+  border-radius: var(--nw-radius);
+  background: var(--nw-surface);
+  color: var(--nw-ink);
+  font: inherit;
+  line-height: 1.4;
+  outline: none;
+}
+
+.nw-input::placeholder { color: var(--nw-muted); }
+
+.nw-input:focus {
+  border-color: var(--nw-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nw-color) 14%, transparent);
+}
+
+.nw-send {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--nw-radius);
+  color: #fff;
+  background: var(--nw-color);
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.nw-send:hover { background: color-mix(in srgb, var(--nw-color) 90%, var(--nw-ink)); }
+.nw-send:disabled { opacity: 0.5; cursor: not-allowed; }
+.nw-send .nw-icon { width: 18px; height: 18px; }
+
+.nw-footer {
+  padding: 0 14px 12px;
+  text-align: center;
+  color: var(--nw-muted);
+  font-size: 10.5px;
+}
+
+.nw-sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.nw-root :focus-visible {
+  outline: 2px solid var(--nw-color);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------- Móvil */
+
+@media (max-width: 480px) {
+  .nw-root--bottom-right,
+  .nw-root--bottom-left {
+    right: 0;
+    bottom: 0;
+    left: 0;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .nw-root--bottom-right .nw-launcher,
+  .nw-root--bottom-left .nw-launcher { margin-right: 16px; }
+
+  .nw-root--bottom-right .nw-panel,
+  .nw-root--bottom-left .nw-panel {
+    width: 100%;
+    max-height: calc(100dvh - 92px);
+    border-radius: var(--nw-radius) var(--nw-radius) 0 0;
+  }
+
+  .nw-root--top-right,
+  .nw-root--top-left {
+    right: 0;
+    top: 0;
+    left: 0;
+    gap: 10px;
+  }
+
+  .nw-root--top-right .nw-panel,
+  .nw-root--top-left .nw-panel {
+    width: 100%;
+    max-height: calc(100dvh - 92px);
+    border-radius: 0 0 var(--nw-radius) var(--nw-radius);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nw-panel { animation: none; }
+  .nw-launcher,
+  .nw-send { transition: none; }
+  .nw-messages { scroll-behavior: auto; }
+}

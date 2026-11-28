@@ -1,0 +1,157 @@
+import type { Channel, ConversationStatus, SenderType } from '@nexo/shared';
+import { Prisma } from '@prisma/client';
+import { prisma } from '../db';
+import { nextStatus } from '../domain/conversation-state';
+import { runAutomations } from '../domain/automations';
+import { emitConversation, emitInbox } from '../realtime';
+import { findExistingMessage, messageIdempotencyKey } from '../security/idempotency';
+import { toConversationDTO, toMessageDTO } from '../utils/dto';
+import { enqueueWebhookEvent } from '../jobs/outbox';
+import type { InboundMessage } from './types';
+
+export interface IngestResult {
+  conversationId: string;
+  message: Awaited<ReturnType<typeof prisma.message.findUnique>>;
+  created: boolean;
+}
+
+/**
+ * Persistencia real de un mensaje entrante: contacto, conversación (un solo inbox),
+ * idempotencia por externalId, eventos en tiempo real, automatizaciones y outbox.
+ */
+export async function ingestInbound(channel: Channel, inbound: InboundMessage): Promise<IngestResult | null> {
+  const idempotencyKey = messageIdempotencyKey(channel, inbound.externalId);
+  const existing = await findExistingMessage(inbound.externalId, idempotencyKey);
+  if (existing) {
+    return { conversationId: existing.conversationId, message: existing, created: false };
+  }
+
+  // Contacto: externalId es único; sino buscamos por email/teléfono.
+  let contact = inbound.contactExternalId
+    ? await prisma.contact.findUnique({ where: { externalId: inbound.contactExternalId } })
+    : null;
+  if (!contact && inbound.contact?.email) {
+    contact = await prisma.contact.findFirst({ where: { email: inbound.contact.email } });
+  }
+  if (!contact && inbound.contact?.phone) {
+    contact = await prisma.contact.findFirst({ where: { phone: inbound.contact.phone } });
+  }
+  if (!contact) {
+    contact = await prisma.contact.create({
+      data: {
+        externalId: inbound.contactExternalId || undefined,
+        name: inbound.contact?.name,
+        email: inbound.contact?.email,
+        phone: inbound.contact?.phone,
+        attributes: (inbound.contact?.attributes ?? {}) as Prisma.InputJsonValue,
+        lastSeenAt: new Date(),
+      },
+    });
+  } else {
+    const merged = {
+      ...((contact.attributes ?? {}) as Record<string, unknown>),
+      ...(inbound.contact?.attributes ?? {}),
+    };
+    contact = await prisma.contact.update({
+      where: { id: contact.id },
+      data: {
+        name: inbound.contact?.name || contact.name,
+        email: inbound.contact?.email || contact.email,
+        phone: inbound.contact?.phone || contact.phone,
+        attributes: merged as Prisma.InputJsonValue,
+        lastSeenAt: new Date(),
+      },
+    });
+  }
+
+  // Conversación: una sola bandeja; reutilizamos por externalId del proveedor,
+  // o por contacto+canal si no hay identificador de hilo.
+  const conversationExternalId = inbound.conversationExternalId
+    ? `${channel}:${inbound.conversationExternalId}`
+    : `${channel}:${contact.externalId ?? contact.id}`;
+  let conversation = await prisma.conversation.findUnique({ where: { externalId: conversationExternalId } });
+  let conversationCreated = false;
+  if (!conversation) {
+    conversation = await prisma.conversation.findFirst({
+      where: { contactId: contact.id, channel, status: { not: 'RESOLVED' } },
+      orderBy: { lastActivityAt: 'desc' },
+    });
+  }
+  if (!conversation) {
+    try {
+      conversation = await prisma.conversation.create({
+        data: {
+          externalId: conversationExternalId,
+          contactId: contact.id,
+          channel,
+          status: 'OPEN',
+        },
+      });
+      conversationCreated = true;
+    } catch (error) {
+      // Otro webhook concurrente pudo crearla: reintentamos la lectura.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        conversation = await prisma.conversation.findUnique({ where: { externalId: conversationExternalId } });
+      }
+      if (!conversation) throw error;
+    }
+  }
+
+  if (conversation.status === 'RESOLVED') {
+    conversation = await prisma.conversation.update({
+      where: { id: conversation.id },
+      data: { status: nextStatus('RESOLVED', 'OPEN') as ConversationStatus, resolvedAt: null },
+    });
+  }
+
+  let message = await findExistingMessage(inbound.externalId, idempotencyKey);
+  if (!message) {
+    try {
+      message = await prisma.message.create({
+        data: {
+          conversationId: conversation.id,
+          senderType: (inbound.senderType ?? 'CONTACT') as SenderType,
+          direction: 'INBOUND',
+          body: inbound.body,
+          contentType: inbound.contentType ?? 'TEXT',
+          attachments: (inbound.attachments ?? []) as unknown as Prisma.InputJsonValue,
+          externalId: inbound.externalId,
+          idempotencyKey,
+          createdAt: inbound.sentAt ?? new Date(),
+        },
+      });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        message = await findExistingMessage(inbound.externalId, idempotencyKey);
+      }
+      if (!message) throw error;
+    }
+  }
+
+  const updated = await prisma.conversation.update({
+    where: { id: conversation.id },
+    data: {
+      lastActivityAt: inbound.sentAt ?? new Date(),
+      unreadCount: { increment: 1 },
+      firstResponseAt: conversation.firstResponseAt,
+    },
+    include: { contact: true, labels: true, messages: { orderBy: { createdAt: 'desc' }, take: 1 } },
+  });
+  const dto = toConversationDTO(updated);
+  if (conversationCreated) emitInbox('conversation:new', dto);
+  else emitInbox('conversation:updated', dto);
+  emitConversation('message:new', conversation.id, toMessageDTO(message));
+
+  const ctx = {
+    conversationId: conversation.id,
+    channel,
+    status: updated.status,
+    priority: updated.priority,
+    body: inbound.body,
+    labels: dto.labels,
+  };
+  await runAutomations(conversationCreated ? 'CONVERSATION_CREATED' : 'MESSAGE_INBOUND', ctx);
+  await enqueueWebhookEvent(channel, 'message.created', { conversation: dto, message: toMessageDTO(message) }, conversation.id);
+
+  return { conversationId: conversation.id, message, created: true };
+}
