@@ -126,6 +126,7 @@ async function main() {
     await git.addRemote({ fs, dir: ROOT, remote: 'origin', url: remoteUrl });
   }
 
+  const credentials = () => ({ username: 'x-access-token', password: token });
   await git.push({
     fs,
     http,
@@ -133,7 +134,11 @@ async function main() {
     remote: 'origin',
     ref: 'refs/heads/main',
     force: true,
-    auth: { username: 'x-access-token', password: token },
+    // isomorphic-git aplica `auth` sólo después del handshake; el GET /info/refs
+    // inicial necesita el callback onAuth (o credenciales incrustadas en la URL).
+    onAuth: credentials,
+    onAuthFailure: credentials,
+    auth: credentials(),
   });
 
   console.log(`\n✓ Publicado: https://github.com/${owner}/${repo}`);
