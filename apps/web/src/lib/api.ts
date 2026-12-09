@@ -104,6 +104,17 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     if (!response.ok) {
+      // Sesión caducada o de otra base de datos: limpiar y volver al login
+      // en lugar de dejar la app en pantallas de error (p. ej. Dashboard).
+      if (response.status === 401 && !path.startsWith('/auth/')) {
+        clearToken();
+        try {
+          window.localStorage.removeItem('nexo.session');
+        } catch {
+          /* almacenamiento no disponible */
+        }
+        if (window.location.pathname !== '/login') window.location.href = '/login';
+      }
       let message = `HTTP ${response.status}`;
       try {
         const payload = (await response.json()) as { message?: string; error?: string };
