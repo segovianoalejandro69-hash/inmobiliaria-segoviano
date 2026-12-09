@@ -46,6 +46,11 @@ jobs:
         # Equivale al script raíz install:all.
         run: npm run install:all
 
+      - name: Generar Prisma Client
+        # Sin este paso el typecheck usa tipos antiguos de @prisma/client
+        # (p. ej. sin el modelo Note) y falla en un checkout limpio.
+        run: npm run db:generate --prefix apps/api
+
       - name: Typecheck de la API
         run: npm run typecheck --prefix apps/api
 

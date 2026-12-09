@@ -1,16 +1,32 @@
 # Despliegue de Nexo Inbox
 
+## Estado del despliegue real (2026-12-09) ✅
+
+| Pieza | URL / proyecto real |
+|---|---|
+| Web (Vercel) | https://nexo-inbox-acme-cc70.vercel.app — proyecto **`nexo-inbox`**, Root Directory `apps/web` |
+| API (Vercel Function) | https://nexo-api-acme-cc70.vercel.app/api/v1 — proyecto **`nexo-api`**, Root Directory `apps/api` |
+| Base de datos | Supabase proyecto **`nexo-inbox-crm`** (`xsuyrfkwhyiwvgkhzdjz`, us-west-2), pooler puerto 6543 |
+| Repositorio | https://github.com/segovianoalejandro69-hash/nexo-inbox (**público**) |
+
+Notas operativas del despliegue:
+
+- La API corre como Function serverless (`apps/api/api/index.ts` + `apps/api/vercel.json`); sin `listen()`, sin workers BullMQ y sin Socket.io (el frontend degrada a polling). La entrega a n8n es HTTP directo con registro en `OutboxEvent`.
+- Vercel importó el repo dos veces (web y API) desde la app de GitHub instalada **solo** para `nexo-inbox`.
+- En el plan Hobby, Vercel protege los dominios `*.vercel.app` con «Standard Protection» (sin opción «Off»). Para hacerlos públicos se añadió cada dominio en **Settings → Deployment Protection → Deployment Protection Exceptions** (dominio de producción de cada proyecto). Sin esa excepción se visita la página «Login – Vercel».
+- `@types/jsonwebtoken`, `@types/node`, `@types/nodemailer`, `prisma` y `typescript` están en `dependencies` de `apps/api`: con `NODE_ENV=production` npm omite `devDependencies` y el typecheck de la Function fallaba (TS7016).
+- Variables ya configuradas en Vercel: en la API, `DATABASE_URL` (pooler), `JWT_SECRET`, `CORS_ORIGIN=*`, `NODE_ENV=production`; en la web, `NEXT_PUBLIC_API_URL` y `NEXT_PUBLIC_SOCKET_URL` apuntando a la API desplegada.
+- Pendiente manual: token de Telegram + `setWebhook`, webhook/secreto de n8n, y cambiar la contraseña del usuario semilla `admin@nexo.local`.
+
 ## Arquitectura desplegable
 
 | Componente | Tecnología | Estado |
 |---|---|---|
-| Frontend | Next.js 15 (App Router), `rootDirectory: apps/web` | **Listo para Vercel**. `npm run build` verificado. |
-| API | Fastify 5 + Prisma 6 + PostgreSQL (Supabase) | Funcional en Node local. El adaptador serverless de `deploy/vercel/api-handler.ts` sigue siendo un borrador: ver limitaciones abajo. |
+| Frontend | Next.js 15 (App Router), `rootDirectory: apps/web` | **Desplegado en Vercel**. |
+| API | Fastify 5 + Prisma 6 + PostgreSQL (Supabase) | **Desplegada como Function** (`apps/api/api/index.ts`). El antiguo borrador `deploy/vercel/api-handler.ts` queda como referencia histórica. |
 | Realtime | Socket.io (`/inbox`) | Requiere servidor persistente o Fluid compute + Redis. En Vercel se degrada a polling. |
 | Colas | BullMQ + Redis (outbox, SLA, snooze) | No disponibles en Functions. La entrega a n8n se hace por HTTP directo y queda registrada en `OutboxEvent`, sin depender de Redis. |
-| Base de datos | Supabase PostgreSQL 16 + pgvector | Requiere proyecto y credenciales del usuario. |
-
-> **Importante:** no hay despliegue publicado todavía. En este entorno no hay CLI ni credenciales de Vercel, GitHub o Supabase. No se inventa ninguna URL.
+| Base de datos | Supabase PostgreSQL 16 + pgvector | **Proyecto creado y migrado** (`nexo-inbox-crm`). |
 
 ## 1. Base de datos (Supabase)
 
