@@ -49,11 +49,11 @@ export default function LoginPage() {
     <div className="grid min-h-screen bg-bg lg:grid-cols-[1.05fr_.95fr]">
       {/* Panel visual de marca: superficie plana, azul + guinda, sin degradados */}
       <div className="hidden border-r border-line bg-surface p-10 text-ink lg:flex lg:flex-col lg:justify-between xl:p-14">
-        <div className="flex w-fit items-center gap-3 rounded-xl bg-white px-3 py-2 shadow-soft">
-          <Logo height={38} />
+        <div className="flex w-fit items-center gap-4 rounded-xl bg-white px-4 py-3 shadow-soft">
+          <Logo height={56} />
           <span className="leading-tight">
-            <span className="block text-lg font-bold tracking-tight text-slate-900">Segoviano</span>
-            <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.24em] text-[#46617F]">
+            <span className="block text-2xl font-bold tracking-tight text-slate-900">Segoviano</span>
+            <span className="flex items-center gap-1 text-xs font-bold uppercase tracking-[.24em] text-[#46617F]">
               Inmobiliaria<span className="h-1 w-1 rounded-full bg-[#9E5060]" />
             </span>
           </span>
@@ -93,9 +93,9 @@ export default function LoginPage() {
       {/* Formulario */}
       <div className="flex items-center justify-center px-5 py-10 sm:px-10">
         <div className="w-full max-w-[400px] animate-fade-up">
-          <div className="mb-8 flex w-fit items-center gap-2 rounded-xl bg-white px-3 py-2 shadow-soft lg:hidden">
-            <Logo height={28} />
-            <span className="font-bold text-slate-900">Inmobiliaria Segoviano</span>
+          <div className="mb-8 flex w-fit items-center gap-3 rounded-xl bg-white px-4 py-2.5 shadow-soft lg:hidden">
+            <Logo height={36} />
+            <span className="text-base font-bold text-slate-900">Inmobiliaria Segoviano</span>
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight text-ink">Bienvenido de nuevo</h2>
