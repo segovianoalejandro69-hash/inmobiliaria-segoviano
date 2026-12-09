@@ -277,6 +277,71 @@ async function main(): Promise<void> {
     });
   }
 
+  // Propiedades de ejemplo (datos ficticios) para el módulo inmobiliario.
+  if ((await prisma.property.count()) === 0) {
+    await prisma.property.createMany({
+      data: [
+        {
+          title: 'Casa ejemplo en venta (ficticia)',
+          description: 'Ejemplo ficticio para demostrar el módulo de propiedades.',
+          operation: 'SALE',
+          propertyType: 'Casa',
+          price: 2850000,
+          currency: 'MXN',
+          bedrooms: 3,
+          bathrooms: 2,
+          areaM2: 145,
+          address: 'Calle Ejemplo 123',
+          city: 'León',
+          status: 'AVAILABLE',
+          contactId: createdContacts[0].id,
+          agentId: agent.id,
+        },
+        {
+          title: 'Departamento ejemplo en renta (ficticio)',
+          description: 'Ejemplo ficticio de renta mensual.',
+          operation: 'RENT',
+          propertyType: 'Departamento',
+          price: 12000,
+          currency: 'MXN',
+          bedrooms: 2,
+          bathrooms: 1,
+          areaM2: 68,
+          address: 'Av. Ejemplo 456',
+          city: 'León',
+          status: 'AVAILABLE',
+          contactId: createdContacts[1].id,
+          agentId: agent.id,
+        },
+        {
+          title: 'Terreno ejemplo en venta (ficticio)',
+          operation: 'SALE',
+          propertyType: 'Terreno',
+          price: 890000,
+          currency: 'MXN',
+          areaM2: 300,
+          city: 'León',
+          status: 'RESERVED',
+          agentId: agent.id,
+        },
+        {
+          title: 'Casa ejemplo rentada (ficticia)',
+          operation: 'RENT',
+          propertyType: 'Casa',
+          price: 15000,
+          currency: 'MXN',
+          bedrooms: 4,
+          bathrooms: 3,
+          areaM2: 210,
+          city: 'León',
+          status: 'RENTED',
+          contactId: createdContacts[2].id,
+          agentId: agent.id,
+        },
+      ],
+    });
+  }
+
   await prisma.integrationConfig.upsert({
     where: { channel: 'WEB' },
     create: {

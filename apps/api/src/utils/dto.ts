@@ -1,4 +1,4 @@
-import type { Contact, Conversation, Label, Message, Note } from '@prisma/client';
+import type { Contact, Conversation, Label, Message, Note, Property } from '@prisma/client';
 import type {
   AttachmentDTO,
   AutomationMode,
@@ -7,6 +7,9 @@ import type {
   MessageContentType,
   MessageDTO,
   NoteDTO,
+  PropertyDTO,
+  PropertyOperation,
+  PropertyStatus,
   SenderType,
 } from '@nexo/shared';
 
@@ -53,6 +56,35 @@ export function toNoteDTO(note: Note): NoteDTO {
     body: note.body,
     authorId: note.authorId ?? null,
     createdAt: note.createdAt.toISOString(),
+  };
+}
+
+export type PropertyWithContact = Property & { contact?: Contact | null };
+
+export function toPropertyDTO(property: PropertyWithContact): PropertyDTO {
+  return {
+    id: property.id,
+    title: property.title,
+    description: property.description ?? null,
+    operation: property.operation as PropertyOperation,
+    propertyType: property.propertyType,
+    price: property.price,
+    currency: property.currency,
+    bedrooms: property.bedrooms ?? null,
+    bathrooms: property.bathrooms ?? null,
+    areaM2: property.areaM2 ?? null,
+    address: property.address ?? null,
+    city: property.city ?? null,
+    status: property.status as PropertyStatus,
+    contactId: property.contactId ?? null,
+    contact: property.contact ? toContactDTO(property.contact) : undefined,
+    agentId: property.agentId ?? null,
+    attributes: (property.attributes && typeof property.attributes === 'object' ? property.attributes : {}) as Record<
+      string,
+      unknown
+    >,
+    createdAt: property.createdAt.toISOString(),
+    updatedAt: property.updatedAt.toISOString(),
   };
 }
 

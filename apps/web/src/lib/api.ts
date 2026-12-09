@@ -12,6 +12,7 @@ import {
   MOCK_LABELS,
   MOCK_MACROS,
   MOCK_MESSAGES_BY_CONVERSATION,
+  MOCK_PROPERTIES,
   MOCK_REPORT,
 } from './mock';
 import type {
@@ -28,6 +29,9 @@ import type {
   MessageAttachmentDTO,
   MessageDTO,
   NoteDTO,
+  PropertyDTO,
+  PropertyOperation,
+  PropertyStatus,
   ReportOverviewDTO,
   TestResultDTO,
   UserDTO,
@@ -410,6 +414,122 @@ export async function listTeams(): Promise<TeamRecord[]> {
 
 export async function createTeam(payload: { name: string; description?: string }): Promise<TeamRecord> {
   return request('/teams', { method: 'POST', body: payload });
+}
+
+/* ------------------------------------------------------------------ */
+/* Propiedades (módulo inmobiliario)                                   */
+/* ------------------------------------------------------------------ */
+
+export interface PropertyQuery {
+  q?: string;
+  operation?: PropertyOperation;
+  status?: PropertyStatus;
+  propertyType?: string;
+}
+
+export type PropertyInput = {
+  title: string;
+  description?: string | null;
+  operation: PropertyOperation;
+  propertyType: string;
+  price: number;
+  currency?: string;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  areaM2?: number | null;
+  address?: string | null;
+  city?: string | null;
+  status: PropertyStatus;
+  contactId?: string | null;
+  agentId?: string | null;
+};
+
+/** Copia mutable solo para el modo demo: permite ver crear/editar/borrar en vivo. */
+let demoProperties: PropertyDTO[] | null = null;
+function getDemoProperties(): PropertyDTO[] {
+  demoProperties ??= [...MOCK_PROPERTIES];
+  return demoProperties;
+}
+
+export async function listProperties(query: PropertyQuery = {}): Promise<{ items: PropertyDTO[]; total: number }> {
+  const params = new URLSearchParams();
+  Object.entries(query).forEach(([key, value]) => {
+    if (value !== undefined && value !== '') params.set(key, String(value));
+  });
+  const suffix = params.toString();
+  try {
+    return await request(`/properties${suffix ? `?${suffix}` : ''}`);
+  } catch {
+    const filtered = getDemoProperties().filter((item) => {
+      if (query.operation && item.operation !== query.operation) return false;
+      if (query.status && item.status !== query.status) return false;
+      if (query.propertyType && item.propertyType !== query.propertyType) return false;
+      if (query.q) {
+        const q = query.q.toLowerCase();
+        return [item.title, item.address, item.city].filter(Boolean).some((v) => String(v).toLowerCase().includes(q));
+      }
+      return true;
+    });
+    return demo({ items: filtered, total: filtered.length }, 'No se pudieron cargar las propiedades');
+  }
+}
+
+function demoProperty(payload: PropertyInput, id?: string): PropertyDTO {
+  const now = new Date().toISOString();
+  return {
+    id: id ?? `demo-prop-${Date.now()}`,
+    title: payload.title,
+    description: payload.description ?? null,
+    operation: payload.operation,
+    propertyType: payload.propertyType,
+    price: payload.price,
+    currency: payload.currency ?? 'MXN',
+    bedrooms: payload.bedrooms ?? null,
+    bathrooms: payload.bathrooms ?? null,
+    areaM2: payload.areaM2 ?? null,
+    address: payload.address ?? null,
+    city: payload.city ?? null,
+    status: payload.status,
+    contactId: payload.contactId ?? null,
+    agentId: payload.agentId ?? null,
+    attributes: {},
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export async function createProperty(payload: PropertyInput): Promise<PropertyDTO> {
+  try {
+    return await request<PropertyDTO>('/properties', { method: 'POST', body: payload });
+  } catch {
+    const created = demoProperty(payload);
+    getDemoProperties().unshift(created);
+    return demo(created, 'No se pudo crear la propiedad');
+  }
+}
+
+export async function patchProperty(id: string, payload: Partial<PropertyInput>): Promise<PropertyDTO> {
+  try {
+    return await request<PropertyDTO>(`/properties/${id}`, { method: 'PATCH', body: payload });
+  } catch {
+    const list = getDemoProperties();
+    const index = list.findIndex((item) => item.id === id);
+    const base = index >= 0 ? list[index] : demoProperty(payload as PropertyInput, id);
+    const updated = { ...base, ...payload, updatedAt: new Date().toISOString() } as PropertyDTO;
+    if (index >= 0) list[index] = updated; else list.unshift(updated);
+    return demo(updated, 'No se pudo guardar la propiedad');
+  }
+}
+
+export async function deleteProperty(id: string): Promise<void> {
+  try {
+    await request(`/properties/${id}?confirm=true`, { method: 'DELETE' });
+  } catch {
+    const list = getDemoProperties();
+    const index = list.findIndex((item) => item.id === id);
+    if (index >= 0) list.splice(index, 1);
+    demo(undefined, 'No se pudo eliminar la propiedad');
+  }
 }
 
 export async function getReport(): Promise<ReportOverviewDTO> {

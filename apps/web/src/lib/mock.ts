@@ -11,6 +11,7 @@ import type {
   MacroDTO,
   MessageDTO,
   NoteDTO,
+  PropertyDTO,
   ReportOverviewDTO,
   TeamDTO,
   UserDTO,
@@ -261,6 +262,33 @@ export const MOCK_LABELS: LabelDTO[] = [
   { id: 'l7', name: 'Marketing', color: '#AB606E' },
   { id: 'l8', name: 'Logística', color: '#698AB0' },
   { id: 'l9', name: 'Integración', color: '#46586B' },
+];
+
+export const MOCK_PROPERTIES: PropertyDTO[] = [
+  {
+    id: 'p1', title: 'Casa ejemplo en venta (ficticia)', description: 'Ejemplo ficticio para demostrar el módulo de propiedades.',
+    operation: 'SALE', propertyType: 'Casa', price: 2850000, currency: 'MXN',
+    bedrooms: 3, bathrooms: 2, areaM2: 145, address: 'Calle Ejemplo 123', city: 'León',
+    status: 'AVAILABLE', contactId: 'c1', attributes: {}, createdAt: ago(60 * 24 * 20), updatedAt: ago(60 * 24 * 20),
+  },
+  {
+    id: 'p2', title: 'Departamento ejemplo en renta (ficticio)', description: 'Ejemplo ficticio de renta mensual.',
+    operation: 'RENT', propertyType: 'Departamento', price: 12000, currency: 'MXN',
+    bedrooms: 2, bathrooms: 1, areaM2: 68, address: 'Av. Ejemplo 456', city: 'León',
+    status: 'AVAILABLE', contactId: 'c2', attributes: {}, createdAt: ago(60 * 24 * 12), updatedAt: ago(60 * 24 * 12),
+  },
+  {
+    id: 'p3', title: 'Terreno ejemplo en venta (ficticio)',
+    operation: 'SALE', propertyType: 'Terreno', price: 890000, currency: 'MXN',
+    areaM2: 300, city: 'León',
+    status: 'RESERVED', attributes: {}, createdAt: ago(60 * 24 * 8), updatedAt: ago(60 * 24 * 8),
+  },
+  {
+    id: 'p4', title: 'Casa ejemplo rentada (ficticia)',
+    operation: 'RENT', propertyType: 'Casa', price: 15000, currency: 'MXN',
+    bedrooms: 4, bathrooms: 3, areaM2: 210, city: 'León',
+    status: 'RENTED', contactId: 'c3', attributes: {}, createdAt: ago(60 * 24 * 30), updatedAt: ago(60 * 24 * 30),
+  },
 ];
 
 export const MOCK_MACROS: MacroDTO[] = [

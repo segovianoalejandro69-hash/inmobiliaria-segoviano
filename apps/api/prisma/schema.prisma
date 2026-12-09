@@ -72,6 +72,19 @@ enum AutomationMode {
   HUMAN
 }
 
+enum PropertyOperation {
+  SALE
+  RENT
+}
+
+enum PropertyStatus {
+  AVAILABLE
+  RESERVED
+  SOLD
+  RENTED
+  ARCHIVED
+}
+
 model User {
   id           String    @id @default(cuid())
   email        String    @unique
@@ -87,6 +100,7 @@ model User {
   assignedConversations Conversation[] @relation("ConversationAssignee")
   messages     Message[]
   notes        Note[]       @relation("NoteAuthor")
+  assignedProperties Property[] @relation("PropertyAgent")
   macros       Macro[]
   automations  AutomationRule[]
   auditLogs    AuditLog[] @relation("AuditAuthor")
@@ -120,6 +134,7 @@ model Contact {
   conversations Conversation[]
   csatSurveys CsatSurvey[]
   notes        Note[]
+  properties   Property[] @relation("PropertyContact")
 
   @@index([email])
   @@index([phone])
@@ -198,6 +213,36 @@ model Note {
 
   @@index([contactId, createdAt])
   @@index([conversationId])
+}
+
+/// Propiedad inmobiliaria (venta y/o alquiler) vinculada a un contacto
+/// (propietario/vendedor) y a un agente responsable.
+model Property {
+  id          String            @id @default(cuid())
+  title       String
+  description String?
+  operation   PropertyOperation @default(SALE)
+  propertyType String           @default("Casa")
+  price       Float
+  currency    String            @default("MXN")
+  bedrooms    Int?
+  bathrooms   Int?
+  areaM2      Float?
+  address     String?
+  city        String?
+  status      PropertyStatus    @default(AVAILABLE)
+  contactId   String?
+  contact     Contact?          @relation("PropertyContact", fields: [contactId], references: [id], onDelete: SetNull)
+  agentId     String?
+  agent       User?             @relation("PropertyAgent", fields: [agentId], references: [id], onDelete: SetNull)
+  attributes  Json              @default("{}")
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([operation, status])
+  @@index([propertyType])
+  @@index([contactId])
+  @@index([agentId])
 }
 
 model Label {

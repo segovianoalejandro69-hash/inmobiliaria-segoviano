@@ -92,3 +92,32 @@ test('el frontend no usa mocks salvo activación explícita', () => {
   assert.match(api, /function demo<T>/);
   assert.match(api, /if \(!DEMO_MODE\) throw new ApiError/);
 });
+
+test('el módulo de propiedades existe en esquema, API y migración', () => {
+  const schema = read('apps/api/prisma/schema.prisma');
+  assert.match(schema, /enum PropertyOperation \{[\s\S]*SALE[\s\S]*RENT/);
+  assert.match(schema, /enum PropertyStatus \{[\s\S]*AVAILABLE[\s\S]*SOLD[\s\S]*RENTED/);
+  assert.match(schema, /model Property \{[\s\S]*propertyType String/);
+  assert.match(schema, /price\s+Float/);
+  const routes = read('apps/api/src/routes/properties.ts');
+  assert.match(routes, /app\.get\('\/properties'/);
+  assert.match(routes, /app\.post\('\/properties'/);
+  assert.match(routes, /confirm=true/);
+  const index = read('apps/api/src/routes/index.ts');
+  assert.match(index, /propertyRoutes/);
+  const migration = read('apps/api/prisma/migrations/20261209120000_property_module/migration.sql');
+  assert.match(migration, /CREATE TABLE "Property"/);
+});
+
+test('la rebranding inmobiliaria es visible y el fondo oscuro es el defecto', () => {
+  const login = read('apps/web/src/app/login/page.tsx');
+  assert.match(login, /Inmobiliaria Segoviano/);
+  assert.doesNotMatch(login, /Entrar a Nexo Inbox/);
+  const layout = read('apps/web/src/app/layout.tsx');
+  assert.match(layout, /className="dark"/);
+  const theme = read('apps/web/src/lib/theme.tsx');
+  assert.match(theme, /useState<Theme>\('dark'\)/);
+  const page = read('apps/web/src/app/(app)/propiedades/page.tsx');
+  assert.match(page, /Nueva propiedad/);
+  assert.match(page, /Alquiler/);
+});

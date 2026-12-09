@@ -10,9 +10,10 @@ import { useTheme } from '@/lib/theme';
 import { cx } from '@/lib/utils';
 
 const NAV: Array<{ href: string; label: string; icon: IconName; group: string }> = [
-  { href: '/dashboard', label: 'Dashboard', icon: 'home', group: 'Trabajo' },
+  { href: '/dashboard', label: 'Dashboard', icon: 'sparkles', group: 'Trabajo' },
   { href: '/inbox', label: 'Bandeja de entrada', icon: 'inbox', group: 'Trabajo' },
   { href: '/contactos', label: 'Contactos', icon: 'users', group: 'Trabajo' },
+  { href: '/propiedades', label: 'Propiedades', icon: 'home', group: 'Trabajo' },
   { href: '/pipeline', label: 'Pipeline comercial', icon: 'chart', group: 'Trabajo' },
   { href: '/informes', label: 'Informes', icon: 'activity', group: 'Trabajo' },
   { href: '/config/equipos', label: 'Equipos', icon: 'building', group: 'Configuración' },
@@ -27,6 +28,7 @@ const TITLES: Record<string, { title: string; subtitle: string }> = {
   '/dashboard': { title: 'Dashboard', subtitle: 'Indicadores reales de tu operación' },
   '/inbox': { title: 'Bandeja única', subtitle: 'Todas tus conversaciones, un solo lugar' },
   '/contactos': { title: 'Contactos', subtitle: 'Directorio y perfiles de tus clientes' },
+  '/propiedades': { title: 'Propiedades', subtitle: 'Inventario de venta y alquiler de Inmobiliaria Segoviano' },
   '/pipeline': { title: 'Pipeline comercial', subtitle: 'Etapas reales de cada oportunidad' },
   '/informes': { title: 'Informes', subtitle: 'Volumen, tiempos y satisfacción desde la base de datos' },
   '/config/equipos': { title: 'Equipos', subtitle: 'Equipos y reglas activas' },

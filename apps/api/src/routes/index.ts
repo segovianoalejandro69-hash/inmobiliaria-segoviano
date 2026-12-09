@@ -12,6 +12,7 @@ import { publicRoutes } from './public';
 import { aiRoutes } from './ai';
 import { helpRoutes } from './help';
 import { n8nRoutes } from './n8n';
+import { propertyRoutes } from './properties';
 
 /**
  * Todas las rutas bajo /api/v1, según CONTRATO.md.
@@ -33,6 +34,7 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     aiRoutes,
     helpRoutes,
     n8nRoutes,
+    propertyRoutes,
   ];
   await app.register(
     async (api) => {

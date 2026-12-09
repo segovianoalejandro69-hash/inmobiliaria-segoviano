@@ -96,6 +96,31 @@ export interface ConversationDetailDTO extends ConversationDTO {
   messages: MessageDTO[];
 }
 
+export type PropertyOperation = 'SALE' | 'RENT';
+export type PropertyStatus = 'AVAILABLE' | 'RESERVED' | 'SOLD' | 'RENTED' | 'ARCHIVED';
+
+export interface PropertyDTO {
+  id: string;
+  title: string;
+  description?: string | null;
+  operation: PropertyOperation;
+  propertyType: string;
+  price: number;
+  currency: string;
+  bedrooms?: number | null;
+  bathrooms?: number | null;
+  areaM2?: number | null;
+  address?: string | null;
+  city?: string | null;
+  status: PropertyStatus;
+  contactId?: string | null;
+  contact?: ContactDTO;
+  agentId?: string | null;
+  attributes: Record<string, unknown>;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface LabelDTO {
   id: string;
   name: string;
