@@ -13,7 +13,7 @@ interface ThemeValue {
 const ThemeContext = createContext<ThemeValue | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>('light');
+  const [theme, setThemeState] = useState<Theme>('dark');
 
   useEffect(() => {
     let stored: string | null = null;
@@ -22,8 +22,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } catch {
       stored = null;
     }
-    const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false;
-    const initial: Theme = stored === 'dark' || stored === 'light' ? stored : prefersDark ? 'dark' : 'light';
+    // Fondo oscuro por defecto en todas las pantallas; solo se usa claro
+    // si el usuario lo eligió explícitamente con el interruptor.
+    const initial: Theme = stored === 'light' ? 'light' : 'dark';
     setThemeState(initial);
     document.documentElement.classList.toggle('dark', initial === 'dark');
   }, []);

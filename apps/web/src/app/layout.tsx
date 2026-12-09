@@ -8,11 +8,13 @@ export const metadata: Metadata = {
   icons: { icon: '/favicon.svg' },
 };
 
-const themeScript = `try{var t=localStorage.getItem('nexo.theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark')}}catch(e){}`;
+// Fondo oscuro por defecto: se aplica la clase antes del primer pintado
+// (sin flash claro) salvo que el usuario hubiera elegido el tema claro.
+const themeScript = `try{var t=localStorage.getItem('nexo.theme');if(t==='light'){document.documentElement.classList.remove('dark')}else{document.documentElement.classList.add('dark')}}catch(e){document.documentElement.classList.add('dark')}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    <html lang="es" className="dark" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
