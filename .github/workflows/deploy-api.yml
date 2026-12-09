@@ -1,0 +1,78 @@
+name: Deploy API (Vercel) — plantilla
+
+# ---------------------------------------------------------------------------
+# PLANTILLA NO ACTIVA: no despliega nada hasta que se descomenta el bloque
+# "ACTIVAR DESPLIEGUE". Solo nombres de Secrets, nunca valores.
+#
+# REQUISITO PREVIO: la API es Fastify + Prisma + Redis/BullMQ + Socket.io y
+# necesita un adaptador serverless (export default app) en deploy/vercel/.
+# Esa carpeta aún no existe: créala antes de activar este workflow.
+# La estrategia y sus limitaciones están en docs/VERCEL.md y docs/ROADMAP.md (F6).
+# ---------------------------------------------------------------------------
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Entorno de Vercel de destino
+        type: choice
+        required: true
+        default: preview
+        options:
+          - preview
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-api:
+    name: Desplegar API en Vercel (${{ inputs.target }})
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      # ===== ACTIVAR DESPLIEGUE (requiere el adaptador y los Secrets) =====
+      # - name: Verificar adaptador serverless
+      #   run: |
+      #     test -f deploy/vercel/api/index.ts || {
+      #       echo "Falta deploy/vercel/api/index.ts: crea el adaptador serverless (ver docs/VERCEL.md)";
+      #       exit 1;
+      #     }
+      #
+      # - name: Configurar Node 20
+      #   uses: actions/setup-node@v4
+      #   with:
+      #     node-version: '20'
+      #
+      # - name: Instalar dependencias de la API
+      #   run: npm ci --prefix apps/api
+      #
+      # - name: Instalar Vercel CLI
+      #   run: npm i -g vercel@latest
+      #
+      # - name: Desplegar en Vercel
+      #   env:
+      #     VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      #     VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      #     VERCEL_PROJECT_ID: ${{ secrets.VERCEL_API_PROJECT_ID }}
+      #     VERCEL_TARGET: ${{ inputs.target }}
+      #     DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      #     REDIS_URL: ${{ secrets.REDIS_URL }}
+      #     JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      #     CORS_ORIGIN: ${{ secrets.CORS_ORIGIN }}
+      #     TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      #   run: |
+      #     vercel pull --yes --environment="$VERCEL_TARGET" --token="$VERCEL_TOKEN"
+      #     if [ "$VERCEL_TARGET" = "production" ]; then FLAGS="--prod"; else FLAGS=""; fi
+      #     vercel build $FLAGS --token="$VERCEL_TOKEN"
+      #     vercel deploy --prebuilt $FLAGS --token="$VERCEL_TOKEN"
+      #
+      # NOTA: las variables de entorno del bloque anterior solo están disponibles
+      # durante el build. Las variables que la API necesita EN RUNTIME deben
+      # configurarse también en Vercel: Project Settings > Environment Variables
+      # (o con `vercel env add <NOMBRE>`). Nunca con prefijo NEXT_PUBLIC_.
+
+      - name: Modo plantilla
+        run: echo "Deploy API en modo plantilla: requiere adaptador en deploy/vercel y descomentar el bloque ACTIVAR DESPLIEGUE."

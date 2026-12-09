@@ -16,3 +16,4 @@ prisma/*.db
 prisma/migrations/dev
 .turbo/
 .vercel
+scripts/_*.cjs

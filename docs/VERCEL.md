@@ -30,9 +30,9 @@ flowchart LR
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "rootDirectory": "apps/web",
-  "installCommand": "pnpm install",
-  "buildCommand": "pnpm --filter @nexo-inbox/web build",
-  "outputDirectory": "apps/web/.next",
+  "installCommand": "npm install",
+  "buildCommand": "npm run build",
+  "outputDirectory": ".next",
   "rewrites": [
     { "source": "/api/v1/:path*", "destination": "https://<backend-host>/api/v1/:path*" },
     { "source": "/socket.io/:path*", "destination": "https://<backend-host>/socket.io/:path*" }

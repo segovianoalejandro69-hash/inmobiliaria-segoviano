@@ -14,7 +14,9 @@
     "db:migrate": "npm run db:migrate --prefix apps/api",
     "db:seed": "npm run db:seed --prefix apps/api",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\" --ignore-path .gitignore",
-    "publish:github": "node scripts/publish-github.js"
+    "template:mercancia": "node scripts/generar-plantilla-mercancia.cjs",
+    "publish:github": "node scripts/publish-github.js",
+    "publish:github:api": "node scripts/publish-github-api.js"
   },
   "devDependencies": {
     "isomorphic-git": "^1.32.4",

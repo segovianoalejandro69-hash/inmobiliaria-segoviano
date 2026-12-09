@@ -10,6 +10,7 @@ import { useTheme } from '@/lib/theme';
 import { cx } from '@/lib/utils';
 
 const NAV: Array<{ href: string; label: string; icon: IconName; group: string }> = [
+  { href: '/dashboard', label: 'Dashboard', icon: 'archive', group: 'Trabajo' },
   { href: '/inbox', label: 'Bandeja', icon: 'inbox', group: 'Trabajo' },
   { href: '/contactos', label: 'Contactos', icon: 'users', group: 'Trabajo' },
   { href: '/informes', label: 'Informes', icon: 'chart', group: 'Trabajo' },
@@ -19,6 +20,7 @@ const NAV: Array<{ href: string; label: string; icon: IconName; group: string }>
 ];
 
 const TITLES: Record<string, { title: string; subtitle: string }> = {
+  '/dashboard': { title: 'Dashboard de mercancía', subtitle: 'Inventario, ventas, compras y rentabilidad' },
   '/inbox': { title: 'Bandeja única', subtitle: 'Todas tus conversaciones, un solo lugar' },
   '/contactos': { title: 'Contactos', subtitle: 'Directorio y perfiles de tus clientes' },
   '/informes': { title: 'Informes', subtitle: 'Rendimiento y satisfacción del equipo' },

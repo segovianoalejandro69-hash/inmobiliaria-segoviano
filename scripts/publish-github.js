@@ -24,6 +24,7 @@ function shouldIgnore(rel) {
   const parts = rel.split(path.sep);
   if (parts.some((p) => IGNORED_DIRS.has(p))) return true;
   const base = path.basename(rel);
+  if (base.startsWith('_') && base.endsWith('.cjs')) return true; // scripts de depuración temporal
   if (IGNORED_FILES.has(base)) return true;
   if (base.startsWith('.env.') && base.endsWith('.local')) return true;
   return false;
@@ -136,7 +137,8 @@ async function main() {
     // isomorphic-git aplica `auth` sólo después del handshake; el GET /info/refs
     // inicial necesita el callback onAuth (o credenciales incrustadas en la URL).
     onAuth: credentials,
-    onAuthFailure: credentials,
+    // Si las credenciales fallan, cortar en vez de reintentar en bucle.
+    onAuthFailure: () => ({ cancel: true }),
     auth: credentials(),
   });
 

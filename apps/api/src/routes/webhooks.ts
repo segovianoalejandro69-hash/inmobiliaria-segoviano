@@ -9,8 +9,9 @@ import { asString } from '../channels/utils';
 /** Receptores de webhooks: SIEMPRE verifican firma/token antes de procesar. */
 export async function webhookRoutes(app: FastifyInstance): Promise<void> {
   app.get<{ Params: { channel: string } }>('/webhooks/:channel', async (request, reply) => {
-    const { channel } = request.params;
-    if (!isChannel(channel)) throw new NotFoundError('Canal', channel);
+    // Los parámetros de la URL se aceptan en minúsculas (contrato) o mayúsculas.
+    const channel = String(request.params.channel || '').toUpperCase();
+    if (!isChannel(channel)) throw new NotFoundError('Canal', request.params.channel);
     const credentials = await getCredentials(channel);
     const ok = await getAdapter(channel).verify({
       request,
@@ -24,8 +25,9 @@ export async function webhookRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post<{ Params: { channel: string } }>('/webhooks/:channel', async (request) => {
-    const { channel } = request.params;
-    if (!isChannel(channel)) throw new NotFoundError('Canal', channel);
+    // Los parámetros de la URL se aceptan en minúsculas (contrato) o mayúsculas.
+    const channel = String(request.params.channel || '').toUpperCase();
+    if (!isChannel(channel)) throw new NotFoundError('Canal', request.params.channel);
     const credentials = await getCredentials(channel);
     const context = { request, rawBody: getRawBody(request), credentials };
     const verified = await getAdapter(channel).verify(context);

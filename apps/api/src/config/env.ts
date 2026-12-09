@@ -43,6 +43,7 @@ const schema = z.object({
   INSTAGRAM_ACCOUNT_ID: optionalString,
 
   TELEGRAM_BOT_TOKEN: optionalString,
+  TELEGRAM_WEBHOOK_SECRET: optionalString,
 
   EMAIL_IMAP_HOST: z.string().default('imap.gmail.com'),
   EMAIL_IMAP_PORT: z.coerce.number().int().default(993),

@@ -46,9 +46,21 @@ export async function integrationRoutes(app: FastifyInstance): Promise<void> {
     return result;
   });
 
+  app.get<{ Params: { channel: string } }>('/integrations/:channel', async (request) => {
+    const raw = request.params.channel;
+    const channel = raw.toUpperCase();
+    if (!isChannel(channel)) throw new NotFoundError('Canal', raw);
+    const { config, credentials } = await buildConfig(channel);
+    return {
+      ...toChannelConfigDTO(channel, config, credentials),
+      credentials: publicCredentials(credentials),
+    };
+  });
+
   app.put<{ Params: { channel: string } }>('/integrations/:channel', async (request) => {
-    const { channel } = request.params;
-    if (!isChannel(channel)) throw new NotFoundError('Canal', channel);
+    const raw = request.params.channel;
+    const channel = raw.toUpperCase() as (typeof ALL_CHANNELS)[number];
+    if (!isChannel(channel)) throw new NotFoundError('Canal', raw);
     const body = putSchema.parse(request.body);
 
     const existing = await prisma.integrationConfig.findUnique({ where: { channel } });
@@ -85,8 +97,9 @@ export async function integrationRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.get<{ Params: { channel: string } }>('/integrations/:channel/test', async (request) => {
-    const { channel } = request.params;
-    if (!isChannel(channel)) throw new NotFoundError('Canal', channel);
+    const raw = request.params.channel;
+    const channel = raw.toUpperCase() as (typeof ALL_CHANNELS)[number];
+    if (!isChannel(channel)) throw new NotFoundError('Canal', raw);
     const credentials = await getCredentials(channel);
     try {
       const result = await getAdapter(channel).test(credentials);

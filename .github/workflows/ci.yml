@@ -1,0 +1,62 @@
+name: CI
+
+# Integración continua: no necesita ningún Secret.
+# Disparadores: push y pull request a main (ver docs/CI-GITHUB.md).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Evita acumular ejecuciones obsoletas cuando llega un nuevo commit a la misma rama.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  typecheck-build-test:
+    name: Typecheck, build y tests (Node ${{ matrix.node-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # engines.node en package.json exige >=20; comprobamos 20 y 22.
+        node-version: ['20', '22']
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node ${{ matrix.node-version }} con caché de npm
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          # Hay un package-lock.json por paquete; hay que declararlos todos.
+          cache-dependency-path: |
+            package-lock.json
+            apps/api/package-lock.json
+            apps/web/package-lock.json
+            apps/widget/package-lock.json
+
+      - name: Instalar dependencias (apps/api, apps/web, apps/widget y raíz)
+        # Equivale al script raíz install:all.
+        run: npm run install:all
+
+      - name: Typecheck de la API
+        run: npm run typecheck --prefix apps/api
+
+      - name: Build de la API
+        run: npm run build --prefix apps/api
+
+      - name: Build de la web
+        run: npm run build --prefix apps/web
+
+      - name: Build del widget
+        run: npm run build --prefix apps/widget
+
+      - name: Tests del contrato y del widget
+        run: node --test tests/*.test.mjs

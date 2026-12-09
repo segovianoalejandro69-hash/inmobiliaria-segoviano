@@ -59,3 +59,14 @@
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
+
+@media print {
+  aside, header, .no-print, button, input, select { display: none !important; }
+  html, body, main, .print-area { overflow: visible !important; height: auto !important; }
+  .print-heading { display: block !important; }
+  [data-print-area] { padding: 0 !important; }
+  .rounded-xl, .rounded-lg { border-radius: 0 !important; }
+  .shadow-pop { box-shadow: none !important; }
+  table { page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+}

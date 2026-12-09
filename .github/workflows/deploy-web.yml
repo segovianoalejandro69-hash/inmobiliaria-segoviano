@@ -1,0 +1,54 @@
+name: Deploy Web (Vercel) — plantilla
+
+# ---------------------------------------------------------------------------
+# PLANTILLA NO ACTIVA: no despliega nada hasta que se descomenta el bloque
+# "ACTIVAR DESPLIEGUE". Solo nombres de Secrets, nunca valores.
+# Instrucciones y orden de activación: docs/CI-GITHUB.md
+# ---------------------------------------------------------------------------
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Entorno de Vercel de destino
+        type: choice
+        required: true
+        default: preview
+        options:
+          - preview
+          - production
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-web:
+    name: Desplegar apps/web en Vercel (${{ inputs.target }})
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      # ===== ACTIVAR DESPLIEGUE (requiere los Secrets documentados) =====
+      # - name: Configurar Node 20
+      #   uses: actions/setup-node@v4
+      #   with:
+      #     node-version: '20'
+      #
+      # - name: Instalar Vercel CLI
+      #   run: npm i -g vercel@latest
+      #
+      # - name: Desplegar en Vercel
+      #   env:
+      #     VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      #     VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      #     VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      #     VERCEL_TARGET: ${{ inputs.target }}
+      #   run: |
+      #     vercel pull --yes --environment="$VERCEL_TARGET" --token="$VERCEL_TOKEN"
+      #     if [ "$VERCEL_TARGET" = "production" ]; then FLAGS="--prod"; else FLAGS=""; fi
+      #     vercel build $FLAGS --token="$VERCEL_TOKEN"
+      #     vercel deploy --prebuilt $FLAGS --token="$VERCEL_TOKEN"
+
+      - name: Modo plantilla
+        run: echo "Deploy Web en modo plantilla: descomenta el bloque ACTIVAR DESPLIEGUE para habilitarlo."

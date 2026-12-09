@@ -1,5 +1,5 @@
 import type { ChannelAdapter, InboundMessage, SendInput, VerifyContext } from './types';
-import { asArray, asRecord, asString, firstString } from './utils';
+import { asArray, asRecord, firstIdentifier, firstString } from './utils';
 import { verifyVerifyToken } from '../security/hmac';
 import { ConfigurationError } from '../domain/errors';
 
@@ -9,22 +9,29 @@ export class TelegramAdapter implements ChannelAdapter {
   readonly name = 'Telegram';
   readonly description = 'Bot de Telegram con actualizaciones push y envío por Bot API.';
   readonly icon = 'Send';
-  readonly webhookPath = '/api/v1/webhooks/TELEGRAM';
+  readonly webhookPath = '/api/v1/webhooks/telegram';
   readonly envKeys = ['TELEGRAM_BOT_TOKEN'];
   readonly docsUrl = 'https://core.telegram.org/bots/api';
   readonly requiredKeys = ['bot_token'];
 
   verify(context: VerifyContext): boolean {
-    const token = context.credentials.bot_token || context.credentials.secret_token;
-    if (!token) {
-      console.warn('[TELEGRAM] sin_configurar: no hay bot token; webhook rechazado.');
+    const secret = context.credentials.secret_token;
+    const botToken = context.credentials.bot_token;
+    if (!secret && !botToken) {
+      console.warn('[TELEGRAM] sin_configurar: no hay secret ni bot token; webhook rechazado.');
       return false;
     }
     const header = context.request.headers['x-telegram-bot-api-secret-token'];
     const received = Array.isArray(header) ? header[0] : header;
-    // Telegram envía el secret token configurado en setWebhook; por defecto usamos el bot token.
     const query = context.request.query as Record<string, unknown>;
-    return verifyVerifyToken(token, received ?? firstString(query.secret_token));
+    const provided = received ?? firstString(query.secret_token);
+    if (!provided) {
+      console.warn('[TELEGRAM] webhook sin X-Telegram-Bot-Api-Secret-Token; rechazado.');
+      return false;
+    }
+    // Preferir siempre el secreto configurado en setWebhook. El bot token sólo
+    // se usa como compatibilidad con instalaciones antiguas sin secret_token.
+    return verifyVerifyToken(secret || botToken, provided);
   }
 
   async receive(payload: unknown, _context: VerifyContext): Promise<InboundMessage[]> {
@@ -32,17 +39,17 @@ export class TelegramAdapter implements ChannelAdapter {
     const message = asRecord(data.message ?? data.edited_message ?? data.channel_post);
     const chat = asRecord(message.chat);
     const from = asRecord(message.from);
-    const fromId = firstString(chat.id, from.id);
+    const fromId = firstIdentifier(chat.id, from.id);
     const body = firstString(message.text, message.caption);
     if (!fromId || !body) return [];
     return [
       {
-        externalId: firstString(message.message_id) || `tg:${Date.now()}:${fromId}`,
+        externalId: firstIdentifier(message.message_id) || `tg:${Date.now()}:${fromId}`,
         conversationExternalId: fromId,
         contactExternalId: fromId,
         contact: {
           name: [firstString(from.first_name), firstString(from.last_name)].filter(Boolean).join(' ') || undefined,
-          attributes: { username: firstString(from.username), chatId: asString(chat.id) },
+          attributes: { username: firstString(from.username), chatId: fromId },
         },
         body,
         sentAt: message.date ? new Date(Number(message.date) * 1000) : undefined,
