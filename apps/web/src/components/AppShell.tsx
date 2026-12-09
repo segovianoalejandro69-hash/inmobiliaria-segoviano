@@ -42,12 +42,12 @@ const TITLES: Record<string, { title: string; subtitle: string }> = {
 
 function Brand() {
   return (
-    <Link href="/inbox" className="flex items-center gap-2.5">
-      <Logo height={32} />
+    <Link href="/inbox" className="flex items-center gap-2.5 rounded-xl bg-white px-3 py-2 shadow-soft">
+      <Logo height={30} />
       <span className="leading-tight">
-        <span className="block text-[15px] font-bold tracking-tight text-ink">Segoviano</span>
-        <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.2em] text-primary">
-          Inmobiliaria<span className="h-1 w-1 rounded-full bg-accent" />
+        <span className="block text-[15px] font-bold tracking-tight text-slate-900">Segoviano</span>
+        <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.2em] text-[#46617F]">
+          Inmobiliaria<span className="h-1 w-1 rounded-full bg-[#9E5060]" />
         </span>
       </span>
     </Link>

@@ -2,8 +2,8 @@ import React from 'react';
 
 /**
  * Logotipo «AM» de Inmobiliaria Segoviano (recreado en vector desde el
- * diseño aportado por el cliente): la A en azul/cian y la M en el color
- * del texto del tema, para que se lea sobre fondos claros y oscuros.
+ * diseño aportado por el cliente, con sus colores originales: A azul/cian
+ * y M negra). Debe montarse sobre recuadro blanco para conservarlos.
  */
 export function Logo({ height = 34, className }: { height?: number; className?: string }) {
   return (
@@ -23,8 +23,8 @@ export function Logo({ height = 34, className }: { height?: number; className?: 
       <path d="M36 14 L56 48" stroke="#26B4EA" strokeWidth="11" />
       {/* Travesaño de la A */}
       <path d="M24 42 H54" stroke="#0B5FFF" strokeWidth="10" />
-      {/* M (Λ) en color del tema */}
-      <path d="M64 60 L84 14 L104 60" strokeWidth="12" style={{ stroke: 'rgb(var(--c-ink))' }} />
+      {/* M (Λ) negra, como en el logotipo original */}
+      <path d="M64 60 L84 14 L104 60" stroke="#111318" strokeWidth="12" />
     </svg>
   );
 }
