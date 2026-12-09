@@ -253,7 +253,7 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
         labels: {
           connectOrCreate: names.map((name) => ({
             where: { name },
-            create: { name, color: '#6366f1' },
+            create: { name, color: '#5A789E' },
           })),
         },
       },

@@ -3,42 +3,43 @@
 @tailwind utilities;
 
 /* Nexo Inbox — sistema visual premium y minimalista.
-   Blanco dominante, azul Meta como color de interacción, cherry reservado
-   para errores, advertencias y acciones críticas. */
+   Combinación azul acero + guinda empolvado, muy tenues y poco saturados,
+   sobre blancos azulados suaves. El guinda se reserva para acentos,
+   advertencias y acciones críticas, siempre en tono apagado. */
 :root {
-  --c-bg: 248 250 252;          /* #F8FAFC blanco hueso */
+  --c-bg: 247 248 250;          /* #F7F8FA fondo blanco azulado muy tenue */
   --c-surface: 255 255 255;     /* #FFFFFF blanco puro */
-  --c-raised: 241 245 249;      /* #F1F5F9 superficie secundaria */
-  --c-line: 226 232 240;        /* #E2E8F0 borde discreto */
-  --c-ink: 23 33 43;            /* #17212B negro grafito */
-  --c-muted: 100 116 139;       /* #64748B gris secundario */
-  --c-primary: 8 102 255;       /* #0866FF azul Meta: enlaces y foco */
-  --c-primary-strong: 0 82 204; /* #0052CC azul profundo: acciones */
-  --c-primary-soft: 235 245 255;/* azul muy claro: selección y softening */
-  --c-accent: 217 45 64;        /* #D92D40 cherry: errores y críticos */
-  --c-accent-strong: 217 45 64;
-  --c-accent-deep: 180 30 48;
-  --c-accent-soft: 254 236 239;
-  --c-warn: 180 106 20;         /* ámbar sobrio: pendiente/SLA */
-  --c-danger: 217 45 64;        /* #D92D40 */
+  --c-raised: 238 241 245;      /* #EEF1F5 superficie secundaria azul grisácea */
+  --c-line: 222 228 236;        /* #DEE4EC borde discreto azulado */
+  --c-ink: 42 54 68;            /* #2A3644 grafito suavizado con azul */
+  --c-muted: 116 131 148;       /* #748394 gris azulado secundario */
+  --c-primary: 105 138 176;     /* #698AB0 azul acero tenue: enlaces y foco */
+  --c-primary-strong: 90 120 158;/* #5A789E azul acero: acciones */
+  --c-primary-soft: 233 238 244;/* #E9EEF4 azul muy pálido: selección */
+  --c-accent: 171 96 110;       /* #AB606E guinda empolvado: acentos */
+  --c-accent-strong: 158 80 96; /* #9E5060 guinda apagado: CTA secundarios */
+  --c-accent-deep: 140 68 84;   /* #8C4454 guinda profundo tenue (hover) */
+  --c-accent-soft: 246 237 239; /* #F6EDEF rosa guinda muy pálido */
+  --c-warn: 160 128 72;         /* #A08048 latón tenue: pendiente/SLA */
+  --c-danger: 158 80 96;        /* #9E5060 error en guinda apagado */
 }
 
 .dark {
-  --c-bg: 20 35 60;             /* #14233C azul marino */
-  --c-surface: 23 33 43;        /* #17212B */
-  --c-raised: 32 47 68;
-  --c-line: 51 65 85;
-  --c-ink: 241 245 249;
-  --c-muted: 148 163 184;
-  --c-primary: 96 165 250;
-  --c-primary-strong: 37 99 235;
-  --c-primary-soft: 23 45 77;
-  --c-accent: 251 113 133;
-  --c-accent-strong: 190 18 60;
-  --c-accent-deep: 225 29 72;
-  --c-accent-soft: 76 20 38;
-  --c-warn: 202 138 4;
-  --c-danger: 225 29 72;
+  --c-bg: 34 44 58;             /* #222C3A azul grisáceo profundo y tenue */
+  --c-surface: 40 51 66;        /* #283342 */
+  --c-raised: 50 63 80;         /* #323F50 */
+  --c-line: 66 79 97;           /* #424F61 */
+  --c-ink: 232 237 242;         /* #E8EDF2 */
+  --c-muted: 156 169 185;       /* #9CA9B9 */
+  --c-primary: 143 168 198;     /* #8FA8C6 azul acero claro */
+  --c-primary-strong: 116 143 178;/* #748FB2 */
+  --c-primary-soft: 48 62 82;   /* #303E52 */
+  --c-accent: 192 139 150;      /* #C08B96 guinda empolvado claro */
+  --c-accent-strong: 176 116 130;/* #B07482 */
+  --c-accent-deep: 198 150 162; /* #C696A2 */
+  --c-accent-soft: 66 46 53;    /* #422E35 */
+  --c-warn: 190 164 110;        /* #BEA46E */
+  --c-danger: 205 150 162;      /* #CD96A2 */
 }
 
 @layer base {

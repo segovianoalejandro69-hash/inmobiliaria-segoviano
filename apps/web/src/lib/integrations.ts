@@ -19,7 +19,7 @@ export const CHANNEL_DEFINITIONS: ChannelDefinition[] = [
     envKeys: ['NEXT_PUBLIC_WIDGET_ID'],
     requiredKeys: ['NEXT_PUBLIC_WIDGET_ID'],
     docsUrl: '/ayuda',
-    accent: '#1D4ED8',
+    accent: '#5A789E',
     hint: 'Copia el widget ID de tu sitio. El script se sirve desde /widget.js.',
   },
   {
@@ -40,7 +40,7 @@ export const CHANNEL_DEFINITIONS: ChannelDefinition[] = [
     ],
     requiredKeys: ['WHATSAPP_WABA_ID', 'WHATSAPP_PHONE_NUMBER_ID', 'WHATSAPP_ACCESS_TOKEN', 'WHATSAPP_VERIFY_TOKEN'],
     docsUrl: '/ayuda',
-    accent: '#A61C3C',
+    accent: '#9E5060',
     hint: 'El verify token se usa al validar el webhook. Nunca compartas el access token.',
   },
   {
@@ -65,7 +65,7 @@ export const CHANNEL_DEFINITIONS: ChannelDefinition[] = [
     ],
     requiredKeys: ['EMAIL_IMAP_HOST', 'EMAIL_IMAP_USER', 'EMAIL_IMAP_PASSWORD', 'EMAIL_SMTP_HOST', 'EMAIL_SMTP_USER'],
     docsUrl: '/ayuda',
-    accent: '#2563EB',
+    accent: '#7490B4',
     hint: 'Para Gmail usa contraseñas de aplicación. Puerto IMAP 993 con TLS y SMTP 587.',
   },
   {
@@ -79,7 +79,7 @@ export const CHANNEL_DEFINITIONS: ChannelDefinition[] = [
     envKeys: ['TELEGRAM_BOT_TOKEN'],
     requiredKeys: ['TELEGRAM_BOT_TOKEN'],
     docsUrl: '/ayuda',
-    accent: '#64748B',
+    accent: '#698AB0',
     hint: 'Obtén el token con @BotFather en Telegram y configura el webhook.',
   },
   {
@@ -93,7 +93,7 @@ export const CHANNEL_DEFINITIONS: ChannelDefinition[] = [
     envKeys: ['META_APP_ID', 'META_APP_SECRET', 'META_PAGE_ACCESS_TOKEN', 'INSTAGRAM_ACCOUNT_ID'],
     requiredKeys: ['META_PAGE_ACCESS_TOKEN', 'INSTAGRAM_ACCOUNT_ID'],
     docsUrl: '/ayuda',
-    accent: '#8E1733',
+    accent: '#AB606E',
     hint: 'Necesitas una cuenta de Instagram Business vinculada a una página de Facebook.',
   },
   {
@@ -107,7 +107,7 @@ export const CHANNEL_DEFINITIONS: ChannelDefinition[] = [
     envKeys: ['META_APP_ID', 'META_APP_SECRET', 'META_PAGE_ACCESS_TOKEN'],
     requiredKeys: ['META_PAGE_ACCESS_TOKEN'],
     docsUrl: '/ayuda',
-    accent: '#1D4ED8',
+    accent: '#5A789E',
     hint: 'Suscribe la página al webhook de la app de Meta.',
   },
   {
@@ -121,7 +121,7 @@ export const CHANNEL_DEFINITIONS: ChannelDefinition[] = [
     envKeys: ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_PHONE_NUMBER'],
     requiredKeys: ['TWILIO_ACCOUNT_SID', 'TWILIO_AUTH_TOKEN', 'TWILIO_PHONE_NUMBER'],
     docsUrl: '/ayuda',
-    accent: '#475569',
+    accent: '#748394',
     hint: 'Apunta los webhooks de voz y mensajería a la ruta indicada.',
   },
   {
@@ -135,7 +135,7 @@ export const CHANNEL_DEFINITIONS: ChannelDefinition[] = [
     envKeys: [],
     requiredKeys: [],
     docsUrl: '/ayuda',
-    accent: '#0F172A',
+    accent: '#46586B',
     hint: 'Usa POST /conversations y POST /conversations/:id/messages con tu token.',
   },
 ];

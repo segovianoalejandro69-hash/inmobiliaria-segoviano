@@ -1,19 +1,19 @@
 /* Nexo Inbox — estilos propios del widget embebible.
-   Azul como color de trabajo, guinda como acento puntual, superficies planas.
-   Todo queda encapsulado bajo .nw-root para no afectar a la página anfitriona. */
+   Azul acero tenue como color de trabajo, guinda empolvado como acento
+   puntual, superficies planas. Todo queda encapsulado bajo .nw-root. */
 
 .nw-root {
-  --nw-color: #1D4ED8;
-  --nw-color-soft: #EFF6FF;
-  --nw-accent: #A61C3C;
-  --nw-accent-deep: #8E1733;
-  --nw-accent-soft: #FCEEF2;
-  --nw-ink: #0F172A;
-  --nw-muted: #64748B;
+  --nw-color: #5A789E;
+  --nw-color-soft: #E9EEF4;
+  --nw-accent: #AB606E;
+  --nw-accent-deep: #8C4454;
+  --nw-accent-soft: #F6EDEF;
+  --nw-ink: #2A3644;
+  --nw-muted: #748394;
   --nw-surface: #FFFFFF;
-  --nw-soft: #F8FAFC;
-  --nw-line: #E2E8F0;
-  --nw-danger: #8E1733;
+  --nw-soft: #F7F8FA;
+  --nw-line: #DEE4EC;
+  --nw-danger: #9E5060;
   --nw-radius: 8px;
   --nw-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 

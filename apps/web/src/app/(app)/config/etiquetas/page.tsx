@@ -6,7 +6,7 @@ import { Badge, Button, Card, EmptyState, Field, inputClass, SectionTitle } from
 import { createLabel } from '@/lib/api';
 import { useStore } from '@/lib/store';
 
-const COLORS = ['#0866FF', '#0052CC', '#14233C', '#64748B', '#D92D40', '#0E9384'];
+const COLORS = ['#5A789E', '#7490B4', '#46586B', '#748394', '#9E5060', '#AB606E'];
 
 export default function EtiquetasPage() {
   const { labels, conversations, refresh } = useStore();

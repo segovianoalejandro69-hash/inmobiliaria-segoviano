@@ -80,7 +80,7 @@ export async function runAutomations(trigger: AutomationTriggerName, ctx: Automa
                 labels: {
                   connectOrCreate: {
                     where: { name: String(action.value ?? '') },
-                    create: { name: String(action.value ?? ''), color: '#6366f1' },
+                    create: { name: String(action.value ?? ''), color: '#5A789E' },
                   },
                 },
               },

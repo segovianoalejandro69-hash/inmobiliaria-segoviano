@@ -157,7 +157,7 @@ export function ConversationList({
                     {conversation.labels.length > 0 && (
                       <div className="mt-2 flex flex-wrap gap-1">
                         {conversation.labels.slice(0, 3).map((label) => {
-                          const color = labels.find((item) => item.name === label)?.color ?? '#64748B';
+                          const color = labels.find((item) => item.name === label)?.color ?? '#748394';
                           return (
                             <span key={label} className="rounded px-1.5 py-0.5 text-[9px] font-bold" style={{ color, backgroundColor: `${color}18` }}>
                               {label}

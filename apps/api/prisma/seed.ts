@@ -44,10 +44,10 @@ async function main(): Promise<void> {
   await prisma.user.updateMany({ where: { id: { in: [supervisor.id, agent.id] } }, data: { teamId: soporte.id } });
 
   const labelData = [
-    { name: 'urgente', color: '#ef4444', description: 'Requiere atención inmediata' },
-    { name: 'facturación', color: '#f59e0b', description: 'Consultas de facturas y pagos' },
-    { name: 'soporte-técnico', color: '#3b82f6', description: 'Incidencias técnicas' },
-    { name: 'vip', color: '#8b5cf6', description: 'Cliente prioritario' },
+    { name: 'urgente', color: '#9E5060', description: 'Requiere atención inmediata' },
+    { name: 'facturación', color: '#A08048', description: 'Consultas de facturas y pagos' },
+    { name: 'soporte-técnico', color: '#5A789E', description: 'Incidencias técnicas' },
+    { name: 'vip', color: '#AB606E', description: 'Cliente prioritario' },
   ];
   const labels: Record<string, string> = {};
   for (const item of labelData) {

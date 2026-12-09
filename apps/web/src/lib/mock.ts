@@ -252,15 +252,15 @@ export const MOCK_CONVERSATIONS: ConversationDTO[] = [
 
 /** Etiquetas restringidas a la paleta azul / guinda / neutro. */
 export const MOCK_LABELS: LabelDTO[] = [
-  { id: 'l1', name: 'Urgente', color: '#A61C3C' },
-  { id: 'l2', name: 'Facturación', color: '#1D4ED8' },
-  { id: 'l3', name: 'Ventas', color: '#2563EB' },
-  { id: 'l4', name: 'Soporte', color: '#1D4ED8' },
-  { id: 'l5', name: 'Incidente', color: '#8E1733' },
-  { id: 'l6', name: 'Onboarding', color: '#64748B' },
-  { id: 'l7', name: 'Marketing', color: '#A61C3C' },
-  { id: 'l8', name: 'Logística', color: '#2563EB' },
-  { id: 'l9', name: 'Integración', color: '#64748B' },
+  { id: 'l1', name: 'Urgente', color: '#9E5060' },
+  { id: 'l2', name: 'Facturación', color: '#A08048' },
+  { id: 'l3', name: 'Ventas', color: '#7490B4' },
+  { id: 'l4', name: 'Soporte', color: '#5A789E' },
+  { id: 'l5', name: 'Incidente', color: '#8C4454' },
+  { id: 'l6', name: 'Onboarding', color: '#748394' },
+  { id: 'l7', name: 'Marketing', color: '#AB606E' },
+  { id: 'l8', name: 'Logística', color: '#698AB0' },
+  { id: 'l9', name: 'Integración', color: '#46586B' },
 ];
 
 export const MOCK_MACROS: MacroDTO[] = [

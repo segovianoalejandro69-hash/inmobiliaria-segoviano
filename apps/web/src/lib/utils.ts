@@ -90,7 +90,7 @@ export const PRIORITY_BADGE: Record<Priority, string> = {
 };
 
 export function labelColor(name: string, labels: Array<{ name: string; color: string }>): string {
-  return labels.find((label) => label.name === name)?.color ?? '#64748B';
+  return labels.find((label) => label.name === name)?.color ?? '#748394';
 }
 
 export function debounce<T extends (value: string) => void>(fn: T, delay: number): (value: string) => void {

@@ -38,7 +38,7 @@ export async function handoffToHuman(conversationId: string, reason: string) {
       labels: {
         connectOrCreate: {
           where: { name: 'requiere-humano' },
-          create: { name: 'requiere-humano', color: '#ef4444' },
+          create: { name: 'requiere-humano', color: '#9E5060' },
         },
       },
     },
