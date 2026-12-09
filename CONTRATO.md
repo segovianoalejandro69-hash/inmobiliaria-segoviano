@@ -1,11 +1,11 @@
-# Contrato del proyecto — Nexo Inbox
+# Contrato del proyecto — Inmobiliaria Segoviano
 
 Todos los subagentes DEBEN leer y respetar este archivo. Es la fuente de verdad para nombres, rutas, tipos y endpoints.
 
 ## Identidad
-- **Nombre del producto:** Nexo Inbox
-- **Package scope:** `nexo-inbox`
-- **Descripción:** CRM conversacional propio, de un solo inbox unificado, inspirado en la categoría de herramientas de soporte omnicanal **sin copiar código ni diseño de Chatwoot**. Implementación original.
+- **Nombre del producto:** Inmobiliaria Segoviano
+- **Package scope:** `nexo-inbox` (identificador interno heredado de la plantilla; no es visible para el usuario)
+- **Descripción:** CRM conversacional propio para venta y alquiler de propiedades (compradores, vendedores e inquilinos), de un solo inbox unificado, inspirado en la categoría de herramientas de soporte omnicanal **sin copiar código ni diseño de Chatwoot**. Implementación original basada en la plantilla CRM desarrollada en el diplomado de Top Learning.
 - **Idioma de la UI y documentación:** español.
 - **Licencia:** MIT (propia). No incluir código de terceros copiado.
 

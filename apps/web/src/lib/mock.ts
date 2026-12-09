@@ -21,9 +21,9 @@ const ago = (minutes: number): string => new Date(NOW - minutes * 60_000).toISOS
 const ahead = (minutes: number): string => new Date(NOW + minutes * 60_000).toISOString();
 
 export const DEMO_USERS: UserDTO[] = [
-  { id: 'u1', email: 'alex@nexo.es', name: 'Alex Rivera', role: 'ADMIN' },
-  { id: 'u2', email: 'nadia@nexo.es', name: 'Nadia López', role: 'SUPERVISOR' },
-  { id: 'u3', email: 'carlos@nexo.es', name: 'Carlos Vidal', role: 'AGENT' },
+  { id: 'u1', email: 'alex@segoviano.local', name: 'Alex Rivera', role: 'ADMIN' },
+  { id: 'u2', email: 'nadia@segoviano.local', name: 'Nadia López', role: 'SUPERVISOR' },
+  { id: 'u3', email: 'carlos@segoviano.local', name: 'Carlos Vidal', role: 'AGENT' },
 ];
 
 export const DEMO_USER: UserDTO = DEMO_USERS[0];
@@ -141,7 +141,7 @@ export const MOCK_MESSAGES_BY_CONVERSATION: Record<string, MessageDTO[]> = {
   c1: [],
   conv1: messagesFor('conv1', [
     ['CONTACT', 'Hola, he intentado pagar la factura de este mes y me sale un error al confirmar.', 9],
-    ['BOT', '¡Hola! Soy Nexo, el asistente. Voy a buscar tu cuenta para ayudarte.', 8],
+    ['BOT', '¡Hola! Soy el asistente de Inmobiliaria Segoviano. Voy a buscar tu cuenta para ayudarte.', 8],
     ['CONTACT', 'Es la factura FAC-2026-118, aparece como pendiente pero ya hice la transferencia.', 6],
     ['CONTACT', '¿Podéis revisarlo hoy? Necesito el justificante para contabilidad.', 3],
   ]),
@@ -264,7 +264,7 @@ export const MOCK_LABELS: LabelDTO[] = [
 ];
 
 export const MOCK_MACROS: MacroDTO[] = [
-  { id: 'm1', name: 'Saludo inicial', shortcut: '/hola', body: '¡Hola! Gracias por escribirnos. Soy Alex, del equipo de Nexo. ¿En qué puedo ayudarte?' },
+  { id: 'm1', name: 'Saludo inicial', shortcut: '/hola', body: '¡Hola! Gracias por escribirnos a Inmobiliaria Segoviano. Soy Alex, del equipo comercial. ¿Buscas comprar, vender o alquilar una propiedad?' },
   { id: 'm2', name: 'Confirmar recepción', shortcut: '/recibido', body: 'He recibido tu mensaje y estoy revisando el caso. Te respondo en los próximos minutos.' },
   { id: 'm3', name: 'Solicitar datos', shortcut: '/datos', body: 'Para poder ayudarte, ¿podrías indicarme tu número de pedido y el correo asociado a la cuenta?' },
   { id: 'm4', name: 'Escalar a soporte', shortcut: '/escalar', body: 'Voy a escalar tu caso a nuestro equipo de soporte. Recibirás una actualización en menos de 2 horas.' },
@@ -322,10 +322,10 @@ export const MOCK_REPORT: ReportOverviewDTO = {
 
 export const MOCK_ARTICLES: HelpArticle[] = [
   {
-    id: 'h1', title: 'Primeros pasos con Nexo Inbox', category: 'Inicio', readMins: 4,
+    id: 'h1', title: 'Primeros pasos con Inmobiliaria Segoviano', category: 'Inicio', readMins: 4,
     summary: 'Configura tu perfil, invita a tu equipo y empieza a responder desde la bandeja única.',
     body: [
-      'Nexo Inbox reúne todas tus conversaciones en una sola bandeja. No hay bandejas separadas por canal: el canal es simplemente un atributo de cada conversación.',
+      'Inmobiliaria Segoviano reúne en una sola bandeja a compradores, vendedores e inquilinos. No hay bandejas separadas por canal: el canal es simplemente un atributo de cada conversación.',
       '1. Entra en Configuración > Equipos e invita a los agentes que responderán.',
       '2. Activa el canal web desde Configuración > Integraciones y copia el widget ID.',
       '3. Abre /inbox, elige una conversación y empieza a responder. Puedes resolver, posponer, asignar y etiquetar desde la cabecera.',
@@ -389,7 +389,7 @@ export const MOCK_ARTICLES: HelpArticle[] = [
     id: 'h8', title: 'Despliegue en Vercel', category: 'Técnico', readMins: 6,
     summary: 'El frontend es un Next.js estándar, sin servidor propio.',
     body: [
-      'El frontend de Nexo Inbox es un proyecto Next.js estándar con App Router. No necesita custom server y se despliega directamente en Vercel.',
+      'El frontend de Inmobiliaria Segoviano es un proyecto Next.js estándar con App Router. No necesita custom server y se despliega directamente en Vercel.',
       'Configura NEXT_PUBLIC_API_URL y NEXT_PUBLIC_SOCKET_URL apuntando a tu instancia de la API.',
       'Si la API no responde, la interfaz entra en modo demo con datos locales para poder revisar el diseño y los flujos.',
     ],

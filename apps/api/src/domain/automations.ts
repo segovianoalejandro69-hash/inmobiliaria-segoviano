@@ -91,7 +91,7 @@ export async function runAutomations(trigger: AutomationTriggerName, ctx: Automa
               await fetch(env.SLACK_WEBHOOK_URL, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text: `Nexo: ${action.value ?? 'notificación'} (${ctx.conversationId})` }),
+                body: JSON.stringify({ text: `Inmobiliaria Segoviano: ${action.value ?? 'notificación'} (${ctx.conversationId})` }),
               }).catch((error: unknown) => console.warn('[automations] Slack no disponible:', error));
             }
             break;

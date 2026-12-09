@@ -44,7 +44,7 @@ async function main(): Promise<void> {
   emailTimer.unref();
 
   await app.listen({ port: env.PORT, host: '0.0.0.0' });
-  app.log.info(`Nexo Inbox API escuchando en http://localhost:${env.PORT}/api/v1`);
+  app.log.info(`Inmobiliaria Segoviano API escuchando en http://localhost:${env.PORT}/api/v1`);
 
   let closing = false;
   const shutdown = async (signal: string): Promise<void> => {

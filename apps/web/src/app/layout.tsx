@@ -3,8 +3,8 @@ import './globals.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: 'Nexo Inbox — Bandeja única conversacional',
-  description: 'CRM conversacional omnicanal con una sola bandeja: web, correo, WhatsApp, Telegram y más.',
+  title: 'Inmobiliaria Segoviano — CRM de clientes y conversaciones',
+  description: 'CRM conversacional para venta y alquiler de propiedades: compradores, vendedores e inquilinos en una sola bandeja (web, correo, WhatsApp, Telegram y más).',
   icons: { icon: '/favicon.svg' },
 };
 

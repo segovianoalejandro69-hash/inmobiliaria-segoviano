@@ -53,9 +53,9 @@ export default function LoginPage() {
             <Icon name="inbox" size={21} strokeWidth={1.8} />
           </span>
           <span className="leading-tight">
-            <span className="block text-lg font-bold tracking-tight">Nexo</span>
+            <span className="block text-lg font-bold tracking-tight">Segoviano</span>
             <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.24em] text-primary">
-              Inbox<span className="h-1 w-1 rounded-full bg-accent" />
+              Inmobiliaria<span className="h-1 w-1 rounded-full bg-accent" />
             </span>
           </span>
         </div>
@@ -65,10 +65,10 @@ export default function LoginPage() {
             <Icon name="sparkles" size={14} className="text-primary" /> Una bandeja. Todos tus canales.
           </span>
           <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight xl:text-5xl">
-            Conversaciones que <span className="text-accent">conectan</span> con tu negocio.
+            Tu negocio inmobiliario, <span className="text-accent">conectado</span> con tus clientes.
           </h1>
           <p className="mt-5 text-sm leading-relaxed text-muted">
-            Web, correo, WhatsApp, Telegram e Instagram en un único hilo de trabajo. Responde, asigna y mide sin cambiar de herramienta.
+            Compradores, vendedores e inquilinos atendidos por web, WhatsApp, Telegram y correo en un único hilo de trabajo. Responde, asigna visitas y da seguimiento sin cambiar de herramienta.
           </p>
 
           <div className="mt-9 divide-y divide-line border-y border-line">
@@ -88,7 +88,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="text-[11px] text-muted">© {new Date().getFullYear()} Nexo Inbox · Implementación original</p>
+        <p className="text-[11px] text-muted">© {new Date().getFullYear()} Inmobiliaria Segoviano · CRM propio</p>
       </div>
 
       {/* Formulario */}
@@ -96,7 +96,7 @@ export default function LoginPage() {
         <div className="w-full max-w-[400px] animate-fade-up">
           <div className="mb-8 flex items-center gap-2 lg:hidden">
             <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-strong text-white"><Icon name="inbox" size={18} /></span>
-            <span className="font-bold text-ink">Nexo Inbox</span>
+            <span className="font-bold text-ink">Inmobiliaria Segoviano</span>
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight text-ink">Bienvenido de nuevo</h2>
@@ -135,7 +135,7 @@ export default function LoginPage() {
             </p>
 
             <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>
-              {loading ? 'Entrando…' : 'Entrar a Nexo Inbox'}
+              {loading ? 'Entrando…' : 'Entrar a Inmobiliaria Segoviano'}
             </Button>
           </form>
 

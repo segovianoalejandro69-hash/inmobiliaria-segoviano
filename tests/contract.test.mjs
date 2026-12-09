@@ -78,7 +78,7 @@ test('CONTRATO.md y .env.example contienen las variables críticas', () => {
 });
 
 test('CONTRATO.md fija la identidad y la base de la API', () => {
-  assert.match(contract, /Nexo Inbox/);
+  assert.match(contract, /Inmobiliaria Segoviano/);
   assert.match(contract, /nexo-inbox/);
   assert.match(contract, /base `\/api\/v1`/);
   assert.match(contract, /Un solo inbox|UN SOLO INBOX/i);

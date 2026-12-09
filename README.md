@@ -1,10 +1,12 @@
-# Nexo Inbox
+# Inmobiliaria Segoviano — CRM
 
-CRM conversacional **propio**, con un solo inbox unificado. Implementación original inspirada en la categoría de las herramientas de soporte omnicanal, sin copiar código ni identidad de producto alguno.
+CRM conversacional **propio** para venta y alquiler de propiedades, con un solo inbox unificado para compradores, vendedores e inquilinos. Implementación original basada en la plantilla CRM desarrollada en el diplomado de Inteligencia Artificial y Automatización con n8n de Top Learning (grupo E1598), sin copiar código ni identidad de producto alguno.
+
+> Esta carpeta es una copia independiente de trabajo. El CRM original, su respaldo y su despliegue no se ven afectados por los cambios hechos aquí.
 
 ## Estado actual
 
-- ✅ Frontend Next.js con interfaz premium/minimalista (Inter, blanco dominante, azul Meta, cherry para errores).
+- ✅ Frontend Next.js con interfaz premium/minimalista, **fondo oscuro por defecto** (Inter; azul acero y guinda empolvado muy tenues).
 - ✅ Bandeja de tres paneles: conversaciones, hilo y perfil del contacto, con notas internas persistentes.
 - ✅ Autenticación JWT (argon2id), roles y rutas protegidas en servidor.
 - ✅ Persistencia en PostgreSQL/Supabase mediante Prisma; migraciones y seed incluidos.
@@ -13,7 +15,7 @@ CRM conversacional **propio**, con un solo inbox unificado. Implementación orig
 - ✅ Webhook entrante de Telegram con `secret_token` y envío real por `sendMessage`.
 - ✅ Webhook saliente a n8n con contrato `message.created` y callback firmado `POST /integrations/n8n/reply`.
 - ✅ Workflow importable `n8n-crm-integration.json`.
-- ⚠️ **Pendiente de configuración externa:** proyecto Supabase, token de Telegram, workflow n8n activo, repositorio GitHub remoto con token y despliegue en Vercel. Sin estas credenciales no hay URL pública ni se han podido ejecutar las pruebas de integración en vivo.
+- ⚠️ **Pendiente al adaptar esta copia:** su propio `.env` (Supabase propio o compartido), token de Telegram, workflow n8n activo y despliegue propio en Vercel/GitHub. La plantilla ya fue desplegada y verificada en producción; ver `DEPLOYMENT.md` y `TEST_REPORT.md`.
 
 ## Módulos
 

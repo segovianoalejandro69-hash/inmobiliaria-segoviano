@@ -76,7 +76,7 @@ export async function answerWithRag(question: string): Promise<{ answer: string;
   }
   const context = sources.map((item, index) => `[${index + 1}] ${item.source}: ${item.content}`).join('\n\n');
   const answer = await completeChat(
-    'Eres el asistente de Nexo Inbox. Responde en español, de forma breve y precisa, usando SOLO el contexto proporcionado. Si el contexto no basta, dilo explícitamente. Cita las fuentes como [1], [2]...',
+    'Eres el asistente de Inmobiliaria Segoviano. Responde en español, de forma breve y precisa, usando SOLO el contexto proporcionado. Si el contexto no basta, dilo explícitamente. Cita las fuentes como [1], [2]...',
     `Contexto:\n${context}\n\nPregunta: ${question}`,
   );
   return { answer, sources };

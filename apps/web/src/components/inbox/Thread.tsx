@@ -261,7 +261,7 @@ export function Thread({
                           'mb-1 flex items-center gap-2 text-[10px] font-semibold text-muted',
                           isAgent && 'justify-end',
                         )}>
-                          <span>{isAgent ? (users.find((user) => user.id === message.senderId)?.name ?? 'Tú') : isBot ? 'Nexo Bot' : conversation.contact.name}</span>
+                          <span>{isAgent ? (users.find((user) => user.id === message.senderId)?.name ?? 'Tú') : isBot ? 'Asistente Segoviano' : conversation.contact.name}</span>
                           <span className="opacity-70" suppressHydrationWarning>{timeOnly(message.createdAt)}</span>
                         </div>
                         <div className={cx(

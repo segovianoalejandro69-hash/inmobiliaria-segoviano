@@ -10,7 +10,7 @@ import type { HelpArticle } from '@/lib/types';
 const CATEGORIES = ['Todos', ...Array.from(new Set(MOCK_ARTICLES.map((article) => article.category)))];
 
 const FAQ = [
-  { q: '¿La aplicación funciona sin backend?', a: 'Sí. Si la API no responde, Nexo Inbox entra en modo demo con datos locales para que puedas revisar todas las pantallas y flujos.' },
+  { q: '¿La aplicación funciona sin backend?', a: 'Sí. Si la API no responde y el modo demo está activado (NEXT_PUBLIC_DEMO_MODE=true), Inmobiliaria Segoviano muestra datos locales de ejemplo para revisar las pantallas. Sin ese modo, muestra un error explícito.' },
   { q: '¿Puedo desplegarlo en Vercel?', a: 'Sí. El frontend es un Next.js estándar con App Router, sin custom server. Solo configura NEXT_PUBLIC_API_URL y NEXT_PUBLIC_SOCKET_URL.' },
   { q: '¿Dónde se configuran los canales?', a: 'En Configuración > Integraciones. Cada tarjeta usa los mismos nombres de variables que .env.example y permite probar la conexión.' },
 ];
@@ -58,7 +58,7 @@ export default function AyudaPage() {
   return (
     <div className="h-full overflow-y-auto scroll-thin p-4 sm:p-6">
       <div className="mx-auto max-w-5xl">
-        <SectionTitle icon="help" title="Centro de ayuda" subtitle="Todo lo que necesitas para sacar el máximo partido a Nexo Inbox." />
+        <SectionTitle icon="help" title="Centro de ayuda" subtitle="Todo lo que necesitas para sacar el máximo partido a Inmobiliaria Segoviano." />
 
         <div className="relative mb-5">
           <Icon name="search" size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" />

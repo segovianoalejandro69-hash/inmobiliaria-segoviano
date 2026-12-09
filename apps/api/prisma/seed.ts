@@ -60,7 +60,7 @@ async function main(): Promise<void> {
     create: {
       name: 'Saludo inicial',
       shortcut: '/saludo',
-      body: '¡Hola! Gracias por escribirnos a Nexo Inbox. Soy %{agente} y te ayudaré enseguida. ¿Podrías contarme un poco más sobre lo que necesitas?',
+      body: '¡Hola! Gracias por escribirnos a Inmobiliaria Segoviano. Soy %{agente} y te ayudaré enseguida. ¿Buscas comprar, vender o alquilar una propiedad?',
       createdById: admin.id,
     },
     update: {},
@@ -283,7 +283,7 @@ async function main(): Promise<void> {
       channel: 'WEB',
       enabled: true,
       credentials: {
-        title: 'Nexo Inbox',
+        title: 'Inmobiliaria Segoviano',
         subtitle: 'Estamos aquí para ayudarte',
         color: '#4f46e5',
         greeting: '¡Hola! ¿En qué podemos ayudarte?',

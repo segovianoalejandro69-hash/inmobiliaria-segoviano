@@ -34,7 +34,7 @@ export async function publicRoutes(app: FastifyInstance): Promise<void> {
     const credentials = ((config?.credentials ?? {}) as Record<string, unknown>) as Record<string, string>;
     const dto: WidgetConfigDTO = {
       enabled: config?.enabled ?? true,
-      title: credentials.title || 'Nexo Inbox',
+      title: credentials.title || 'Inmobiliaria Segoviano',
       subtitle: credentials.subtitle || 'Estamos aquí para ayudarte',
       color: credentials.color || '#1D4ED8',
       greeting: credentials.greeting || '¡Hola! ¿En qué podemos ayudarte?',

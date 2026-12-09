@@ -285,7 +285,7 @@ export class NexoWidget {
     send.appendChild(icon('send'));
     form.append(label, input, send);
 
-    const footer = element('footer', 'nw-footer', 'Atendido por Nexo Inbox');
+    const footer = element('footer', 'nw-footer', 'Atendido por Inmobiliaria Segoviano');
     panel.append(header, greeting, list, status, errorBox, form, footer);
 
     const launcher = element('button', 'nw-launcher');

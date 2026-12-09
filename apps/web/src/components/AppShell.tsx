@@ -44,9 +44,9 @@ function Brand() {
         <Icon name="inbox" size={19} strokeWidth={1.8} />
       </span>
       <span className="leading-tight">
-        <span className="block text-[15px] font-bold tracking-tight text-ink">Nexo</span>
+        <span className="block text-[15px] font-bold tracking-tight text-ink">Segoviano</span>
         <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.2em] text-primary">
-          Inbox<span className="h-1 w-1 rounded-full bg-accent" />
+          Inmobiliaria<span className="h-1 w-1 rounded-full bg-accent" />
         </span>
       </span>
     </Link>
@@ -75,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [conversations],
   );
 
-  const header = TITLES[pathname] ?? { title: 'Nexo Inbox', subtitle: '' };
+  const header = TITLES[pathname] ?? { title: 'Inmobiliaria Segoviano', subtitle: '' };
 
   if (!ready || !session) {
     return (

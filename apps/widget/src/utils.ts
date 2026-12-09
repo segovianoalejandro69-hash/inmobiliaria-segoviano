@@ -52,7 +52,7 @@ export interface ConversationInput {
 export const DEFAULT_CONFIG: Readonly<WidgetConfig> = Object.freeze({
   apiUrl: 'http://localhost:3001/api/v1',
   widgetId: 'nexo-default',
-  title: 'Nexo Inbox',
+  title: 'Inmobiliaria Segoviano',
   subtitle: 'Estamos aquí para ayudarte',
   color: '#1D4ED8',
   position: 'bottom-right',
