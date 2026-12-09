@@ -23,8 +23,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # engines.node en package.json exige >=20; comprobamos 20 y 22.
-        node-version: ['20', '22']
+        # Solo Node 22: los tests del widget importan TypeScript fuente (.ts),
+        # lo que requiere el type-stripping de Node >=22.6. El runtime de la
+        # API se compila a JS (dist) y sigue siendo compatible con Node 20
+        # (ver apps/api/Dockerfile, node:20-alpine).
+        node-version: ['22']
 
     steps:
       - name: Checkout del repositorio
