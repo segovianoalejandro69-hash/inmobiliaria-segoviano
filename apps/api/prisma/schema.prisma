@@ -63,6 +63,13 @@ enum MessageContentType {
   EVENT
 }
 
+/// Control humano de una conversación. En HUMAN la automatización (n8n/IA)
+/// NO debe generar respuestas; los mensajes entrantes siguen registrándose.
+enum AutomationMode {
+  AUTOMATIC
+  HUMAN
+}
+
 model User {
   id           String    @id @default(cuid())
   email        String    @unique
@@ -77,6 +84,7 @@ model User {
   updatedAt    DateTime  @updatedAt
   assignedConversations Conversation[] @relation("ConversationAssignee")
   messages     Message[]
+  notes        Note[]       @relation("NoteAuthor")
   macros       Macro[]
   automations  AutomationRule[]
   auditLogs    AuditLog[] @relation("AuditAuthor")
@@ -109,6 +117,7 @@ model Contact {
   lastSeenAt  DateTime?
   conversations Conversation[]
   csatSurveys CsatSurvey[]
+  notes        Note[]
 
   @@index([email])
   @@index([phone])
@@ -122,6 +131,8 @@ model Conversation {
   channel         Channel             @default(WEB)
   status          ConversationStatus  @default(OPEN)
   priority        Priority            @default(NORMAL)
+  /// AUTOMATIC permite responder con n8n/IA; HUMAN exige intervención humana.
+  automationMode  AutomationMode      @default(AUTOMATIC)
   assigneeId      String?
   assignee        User?               @relation("ConversationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   teamId          String?
@@ -136,9 +147,11 @@ model Conversation {
   createdAt       DateTime            @default(now())
   updatedAt       DateTime            @updatedAt
   messages        Message[]
+  notes           Note[]
   csatSurveys     CsatSurvey[]
 
   @@index([status, lastActivityAt])
+  @@index([automationMode])
   @@index([channel, status])
   @@index([assigneeId])
   @@index([teamId])
@@ -158,12 +171,31 @@ model Message {
   body           String
   contentType    MessageContentType @default(TEXT)
   attachments    Json?
-  externalId     String?            @unique
-  idempotencyKey String?            @unique
-  createdAt      DateTime           @default(now())
+  externalId       String?            @unique
+  /** Identificador devuelto por el proveedor (p. ej. message_id de Telegram). */
+  providerMessageId String?
+  idempotencyKey   String?            @unique
+  createdAt        DateTime           @default(now())
 
   @@index([conversationId, createdAt])
   @@index([senderId])
+}
+
+/// Nota interna: NUNCA se envía al cliente ni se publica por webhook.
+model Note {
+  id             String       @id @default(cuid())
+  contactId      String
+  contact        Contact      @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  conversationId String?
+  conversation   Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  authorId       String?
+  author         User?        @relation("NoteAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  body           String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([contactId, createdAt])
+  @@index([conversationId])
 }
 
 model Label {

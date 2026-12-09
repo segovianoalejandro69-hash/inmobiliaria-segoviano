@@ -256,6 +256,27 @@ async function main(): Promise<void> {
     }
   }
 
+  // Datos ficticios de prueba para notas internas y control humano.
+  const humanConversation = await prisma.conversation.findUnique({
+    where: { externalId: 'TELEGRAM:telegram:javier-ruiz' },
+  });
+  if (humanConversation && humanConversation.automationMode !== 'HUMAN') {
+    await prisma.conversation.update({
+      where: { id: humanConversation.id },
+      data: { automationMode: 'HUMAN' },
+    });
+  }
+  if ((await prisma.note.count()) === 0) {
+    await prisma.note.create({
+      data: {
+        contactId: createdContacts[0].id,
+        conversationId: humanConversation?.id ?? null,
+        authorId: agent.id,
+        body: 'Nota de ejemplo (datos ficticios): verificar el token enviado al cliente antes de continuar.',
+      },
+    });
+  }
+
   await prisma.integrationConfig.upsert({
     where: { channel: 'WEB' },
     create: {

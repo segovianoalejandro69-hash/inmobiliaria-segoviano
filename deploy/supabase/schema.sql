@@ -60,6 +60,10 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DO $$ BEGIN CREATE TYPE "MessageContentType" AS ENUM ('TEXT', 'ATTACHMENT', 'VOICE_NOTE', 'EVENT');
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 
+-- HUMAN bloquea las respuestas automáticas (n8n/IA); AUTOMATIC las permite.
+DO $$ BEGIN CREATE TYPE "AutomationMode" AS ENUM ('AUTOMATIC', 'HUMAN');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+
 -- -----------------------------------------------------------------------------
 -- 3. Tablas
 --    `TIMESTAMP(3)` es el tipo que Prisma genera para DateTime en PostgreSQL
@@ -126,6 +130,7 @@ CREATE TABLE "Conversation" (
     "channel"         "Channel" NOT NULL DEFAULT 'WEB',
     "status"          "ConversationStatus" NOT NULL DEFAULT 'OPEN',
     "priority"        "Priority" NOT NULL DEFAULT 'NORMAL',
+    "automationMode"  "AutomationMode" NOT NULL DEFAULT 'AUTOMATIC',
     "assigneeId"      TEXT,
     "teamId"          TEXT,
     "unreadCount"     INTEGER NOT NULL DEFAULT 0,
@@ -152,15 +157,35 @@ CREATE TABLE "Message" (
     "body"           TEXT NOT NULL,
     "contentType"    "MessageContentType" NOT NULL DEFAULT 'TEXT',
     "attachments"    JSONB,
-    "externalId"     TEXT,
-    "idempotencyKey" TEXT,
-    "createdAt"      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "externalId"       TEXT,
+    "providerMessageId" TEXT,
+    "idempotencyKey"   TEXT,
+    "createdAt"        TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT "Message_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "Message_externalId_key" UNIQUE ("externalId"),
     CONSTRAINT "Message_idempotencyKey_key" UNIQUE ("idempotencyKey"),
     CONSTRAINT "Message_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "Conversation"("id") ON DELETE CASCADE ON UPDATE CASCADE,
     CONSTRAINT "Message_senderId_fkey" FOREIGN KEY ("senderId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE
 );
+
+-- Notas internas: nunca se envían al contacto ni se publican por webhook.
+CREATE TABLE "Note" (
+    "id"             TEXT NOT NULL,
+    "contactId"      TEXT NOT NULL,
+    "conversationId" TEXT,
+    "authorId"       TEXT,
+    "body"           TEXT NOT NULL,
+    "createdAt"      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt"      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "Note_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "Note_contactId_fkey" FOREIGN KEY ("contactId") REFERENCES "Contact"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "Note_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "Conversation"("id") ON DELETE SET NULL ON UPDATE CASCADE,
+    CONSTRAINT "Note_authorId_fkey" FOREIGN KEY ("authorId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE
+);
+
+CREATE INDEX "Note_contactId_createdAt_idx" ON "Note"("contactId", "createdAt");
+CREATE INDEX "Note_conversationId_idx" ON "Note"("conversationId");
+CREATE INDEX "Conversation_automationMode_idx" ON "Conversation"("automationMode");
 
 -- Tabla de unión implícita de Prisma para Conversation.labels <-> Label.conversations.
 -- Prisma la denomina exactamente `_ConversationToLabel` (columnas "A" y "B").

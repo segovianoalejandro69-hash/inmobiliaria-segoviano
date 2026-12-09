@@ -1,136 +1,100 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Icon, type IconName } from '@/components/icons';
-import { Badge, Button, Card, ProgressBar, SectionTitle } from '@/components/ui';
-import { BarChart, DonutChart, LineChart } from '@/components/charts';
+import { Icon } from '@/components/icons';
+import { BarChart } from '@/components/charts';
+import { Badge, Card, EmptyState, ProgressBar, SectionTitle } from '@/components/ui';
 import { getReport } from '@/lib/api';
-import { CHANNEL_LABEL, cx } from '@/lib/utils';
-
-const PERIODS = ['7 días', '30 días', '90 días'] as const;
-
-function Kpi({ icon, label, value, detail, tone }: {
-  icon: IconName; label: string; value: string; detail: string; tone: 'primary' | 'accent' | 'warn' | 'info';
-}) {
-  const tones = {
-    primary: 'bg-primary-soft text-primary', accent: 'bg-accent-soft text-accent',
-    warn: 'bg-warn/10 text-warn', info: 'bg-primary-soft/60 text-primary',
-  };
-  return (
-    <Card className="p-4">
-      <div className="flex items-start justify-between">
-        <span className={cx('flex h-9 w-9 items-center justify-center rounded-lg', tones[tone])}><Icon name={icon} size={18} /></span>
-        <Badge tone="accent">+12%</Badge>
-      </div>
-      <p className="mt-3 text-[11px] font-semibold uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-0.5 text-2xl font-bold tracking-tight text-ink">{value}</p>
-      <p className="mt-1 text-[10px] text-muted">{detail}</p>
-    </Card>
-  );
-}
+import { CHANNEL_LABEL } from '@/lib/utils';
 
 export default function InformesPage() {
-  const [period, setPeriod] = useState<(typeof PERIODS)[number]>('30 días');
-  const { data: report, isFetching } = useQuery({ queryKey: ['report'], queryFn: getReport });
-  if (!report) return null;
+  const { data: report, isFetching, isError, refetch } = useQuery({ queryKey: ['report'], queryFn: getReport });
 
-  const factor = period === '7 días' ? 0.25 : period === '90 días' ? 2.7 : 1;
+  if (isError) return <div className="p-6"><EmptyState icon="alert" title="No se pudo cargar el informe" description="Revisa la conexión con la API." /></div>;
+  if (!report) return <div className="p-6"><div className="h-64 animate-pulse rounded-xl bg-raised" /></div>;
+
   const channelData = report.byChannel.map((item) => ({
-    label: CHANNEL_LABEL[item.channel], value: Math.round(item.count * factor), secondary: Math.round(item.resolved * factor),
+    label: CHANNEL_LABEL[item.channel], value: item.count, secondary: item.resolved,
   }));
-  const totalResponse = Math.round(report.byAgent.reduce((sum, item) => sum + item.avgResponseMins, 0) / Math.max(1, report.byAgent.length) * 10) / 10;
+  const totalAgents = Math.max(1, ...report.byAgent.map((item) => item.resolved));
 
   return (
     <div className="h-full overflow-y-auto scroll-thin p-4 sm:p-6">
       <SectionTitle
         icon="chart"
         title="Informes"
-        subtitle="Volumen, tiempos de respuesta y satisfacción en un solo vistazo."
+        subtitle="Todas las cifras provienen de la base de datos; sin proyecciones ni datos de ejemplo"
         action={
           <div className="flex items-center gap-2">
             {isFetching && <span className="text-[11px] text-muted">Actualizando…</span>}
-            <div className="flex rounded-lg bg-raised p-1">
-              {PERIODS.map((item) => (
-                <button key={item} onClick={() => setPeriod(item)} className={cx('rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors', period === item ? 'bg-surface text-primary ring-1 ring-line' : 'text-muted hover:text-ink')}>{item}</button>
-              ))}
-            </div>
-            <Button variant="secondary" size="sm" icon="download">Exportar</Button>
+            <button onClick={() => void refetch()} className="rounded-lg px-2.5 py-1.5 text-[11px] font-bold text-primary hover:bg-primary-soft">Actualizar</button>
           </div>
         }
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi icon="inbox" label="Conversaciones" value={Math.round(report.total * factor).toLocaleString('es-ES')} detail={`${Math.round(report.open * factor)} abiertas ahora`} tone="primary" />
-        <Kpi icon="circleCheck" label="Resueltas" value={Math.round(report.resolved * factor).toLocaleString('es-ES')} detail={`${Math.round((report.resolved / report.total) * 100)}% del total`} tone="accent" />
-        <Kpi icon="clock" label="Primera respuesta" value={`${report.avgFirstResponseMins} min`} detail="Media de todo el equipo" tone="info" />
-        <Kpi icon="activity" label="Resolución media" value={`${report.avgResolutionMins} min`} detail="Desde apertura hasta cierre" tone="warn" />
+        <Card className="p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Conversaciones</p>
+          <p className="mt-2 text-2xl font-bold text-ink">{report.total}</p>
+          <p className="mt-1 text-[11px] text-muted">{report.open} abiertas · {report.pending} pendientes</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Resueltas</p>
+          <p className="mt-2 text-2xl font-bold text-ink">{report.resolved}</p>
+          <p className="mt-1 text-[11px] text-muted">{report.total ? Math.round((report.resolved / report.total) * 100) : 0}% del total</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Primera respuesta</p>
+          <p className="mt-2 text-2xl font-bold text-ink">{report.avgFirstResponseMins} min</p>
+          <p className="mt-1 text-[11px] text-muted">Media real de respuestas</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Resolución</p>
+          <p className="mt-2 text-2xl font-bold text-ink">{report.avgResolutionMins} min</p>
+          <p className="mt-1 text-[11px] text-muted">Desde apertura hasta cierre</p>
+        </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card className="p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-ink">Volumen por canal</h3>
-              <p className="text-[11px] text-muted">Conversaciones entrantes y resueltas</p>
-            </div>
-            <div className="flex items-center gap-3 text-[10px] font-semibold text-muted">
-              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-primary-strong" /> Entrantes</span>
-              <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-accent-strong/50" /> Resueltas</span>
-            </div>
-          </div>
-          <BarChart data={channelData} />
+          <h3 className="text-sm font-bold text-ink">Volumen por canal</h3>
+          <p className="mb-4 text-[11px] text-muted">Conversaciones entrantes y resueltas</p>
+          {channelData.length === 0 ? <EmptyState icon="globe" title="Sin datos por canal" /> : <BarChart data={channelData} />}
         </Card>
-
         <Card className="p-5">
-          <h3 className="text-sm font-bold text-ink">Satisfacción del cliente</h3>
-          <p className="mb-2 text-[11px] text-muted">CSAT medio sobre valoraciones recibidas</p>
-          <DonutChart value={report.csat} sublabel={`${Math.round(report.csatCount * factor)} valoraciones`} label="Valoración media" />
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            {[{ label: '5 ★', value: 74 }, { label: '4 ★', value: 19 }, { label: '1-3 ★', value: 7 }].map((item) => (
-              <div key={item.label} className="rounded-lg bg-raised px-2 py-2">
-                <p className="text-xs font-bold text-ink">{item.value}%</p>
-                <p className="text-[10px] text-muted">{item.label}</p>
+          <h3 className="text-sm font-bold text-ink">Satisfacción</h3>
+          <p className="mb-4 text-[11px] text-muted">CSAT sobre valoraciones registradas</p>
+          <p className="text-3xl font-bold text-ink">{report.csatCount ? `${report.csat}/5` : '—'}</p>
+          <Badge tone={report.csatCount ? 'primary' : 'neutral'} className="mt-2">
+            {report.csatCount ? `${report.csatCount} valoraciones` : 'Sin valoraciones'}
+          </Badge>
+        </Card>
+      </div>
+
+      <Card className="mt-4 p-5">
+        <h3 className="text-sm font-bold text-ink">Rendimiento por agente</h3>
+        <p className="mb-4 text-[11px] text-muted">Conversaciones asignadas y tiempo medio de primera respuesta</p>
+        {report.byAgent.length === 0 ? (
+          <EmptyState icon="users" title="Sin datos de agentes" />
+        ) : (
+          <div className="space-y-3">
+            {report.byAgent.map((agent) => (
+              <div key={agent.agentId}>
+                <div className="mb-1 flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-ink">{agent.name}</span>
+                  <span className="text-muted">{agent.resolved} conversaciones · {agent.avgResponseMins} min</span>
+                </div>
+                <ProgressBar value={Math.round((agent.resolved / totalAgents) * 100)} />
               </div>
             ))}
           </div>
-        </Card>
-      </div>
+        )}
+      </Card>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Card className="p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-ink">Tiempo de primera respuesta</h3>
-              <p className="text-[11px] text-muted">Minutos por día · media {totalResponse} min</p>
-            </div>
-            <Badge tone="accent" icon="activity">Dentro de objetivo</Badge>
-          </div>
-          <LineChart
-            points={[5.2, 4.4, 4.8, 3.6, 3.1, 3.8, totalResponse]}
-            labels={['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']}
-          />
-        </Card>
-
-        <Card className="p-5">
-          <h3 className="text-sm font-bold text-ink">Rendimiento por agente</h3>
-          <p className="mb-4 text-[11px] text-muted">Conversaciones resueltas y respuesta media</p>
-          <div className="space-y-4">
-            {report.byAgent.map((agent) => {
-              const max = Math.max(...report.byAgent.map((item) => item.resolved));
-              return (
-                <div key={agent.agentId}>
-                  <div className="mb-1.5 flex items-center justify-between text-[11px]">
-                    <span className="font-bold text-ink">{agent.name}</span>
-                    <span className="text-muted">{Math.round(agent.resolved * factor)} · {agent.avgResponseMins} min</span>
-                  </div>
-                  <ProgressBar value={(agent.resolved / max) * 100} />
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      </div>
+      <p className="mt-4 flex items-center gap-1.5 text-[11px] text-muted">
+        <Icon name="info" size={13} /> Los periodos y tendencias se incorporarán cuando exista suficiente historial real.
+      </p>
     </div>
   );
 }

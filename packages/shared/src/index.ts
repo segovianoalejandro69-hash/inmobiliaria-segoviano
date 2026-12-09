@@ -20,6 +20,9 @@ export type ConversationStatus = 'OPEN' | 'PENDING' | 'RESOLVED' | 'SNOOZED';
 
 export type Priority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
 
+/** Control de automatización: HUMAN bloquea respuestas automáticas de n8n/IA. */
+export type AutomationMode = 'AUTOMATIC' | 'HUMAN';
+
 export type SenderType = 'CONTACT' | 'AGENT' | 'BOT' | 'SYSTEM';
 
 export type MessageDirection = 'INBOUND' | 'OUTBOUND';
@@ -63,6 +66,7 @@ export interface ConversationDTO {
   channel: Channel;
   status: ConversationStatus;
   priority: Priority;
+  automationMode: AutomationMode;
   assigneeId?: string | null;
   teamId?: string | null;
   labels: string[];
@@ -95,6 +99,16 @@ export interface UserDTO {
   avatarUrl?: string | null;
   active: boolean;
   teamId?: string | null;
+  createdAt: string;
+}
+
+/** Nota interna, nunca visible para el contacto ni enviada por un canal. */
+export interface NoteDTO {
+  id: string;
+  contactId: string;
+  conversationId?: string | null;
+  body: string;
+  authorId?: string | null;
   createdAt: string;
 }
 
@@ -178,13 +192,19 @@ export interface HelpArticleDTO {
 
 export interface ReportOverviewDTO {
   total: number;
+  contactCount: number;
   open: number;
+  pending: number;
   resolved: number;
+  newLeads: number;
+  messagesReceived: number;
   avgFirstResponseMins: number;
   avgResolutionMins: number;
-  byChannel: Record<string, number>;
-  byAgent: Record<string, number>;
-  csat: { average: number; count: number };
+  byChannel: Array<{ channel: Channel; count: number; resolved: number }>;
+  byAgent: Array<{ agentId: string; name: string; resolved: number; avgResponseMins: number }>;
+  activity: Array<{ id: string; type: string; label: string; at: string }>;
+  csat: number;
+  csatCount: number;
 }
 
 export interface WidgetConfigDTO {

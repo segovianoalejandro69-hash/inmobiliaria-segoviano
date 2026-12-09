@@ -11,6 +11,7 @@ import { webhookRoutes } from './webhooks';
 import { publicRoutes } from './public';
 import { aiRoutes } from './ai';
 import { helpRoutes } from './help';
+import { n8nRoutes } from './n8n';
 
 /**
  * Todas las rutas bajo /api/v1, según CONTRATO.md.
@@ -31,6 +32,7 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     publicRoutes,
     aiRoutes,
     helpRoutes,
+    n8nRoutes,
   ];
   await app.register(
     async (api) => {

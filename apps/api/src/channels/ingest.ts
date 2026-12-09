@@ -7,6 +7,7 @@ import { emitConversation, emitInbox } from '../realtime';
 import { findExistingMessage, messageIdempotencyKey } from '../security/idempotency';
 import { toConversationDTO, toMessageDTO } from '../utils/dto';
 import { enqueueWebhookEvent } from '../jobs/outbox';
+import { notifyN8nMessageCreated } from '../jobs/n8n';
 import type { InboundMessage } from './types';
 
 export interface IngestResult {
@@ -151,7 +152,26 @@ export async function ingestInbound(channel: Channel, inbound: InboundMessage): 
     labels: dto.labels,
   };
   await runAutomations(conversationCreated ? 'CONVERSATION_CREATED' : 'MESSAGE_INBOUND', ctx);
-  await enqueueWebhookEvent(channel, 'message.created', { conversation: dto, message: toMessageDTO(message) }, conversation.id);
+
+  // Sólo mensajes ENTRANTES disparan el puente hacia n8n. Las respuestas de n8n
+  // se registran por /integrations/n8n/reply y nunca vuelven a entrar aquí,
+  // evitando ciclos infinitos.
+  await notifyN8nMessageCreated({
+    contactId: contact.id,
+    conversationId: conversation.id,
+    messageId: message.id,
+    channel,
+    automationMode: updated.automationMode,
+    content: inbound.body,
+    createdAt: message.createdAt,
+  });
+
+  await enqueueWebhookEvent(
+    channel,
+    'message.created',
+    { conversation: dto, message: { ...toMessageDTO(message), direction: 'INBOUND' } },
+    conversation.id,
+  );
 
   return { conversationId: conversation.id, message, created: true };
 }

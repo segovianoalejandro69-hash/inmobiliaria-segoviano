@@ -1,10 +1,12 @@
-import type { Contact, Conversation, Label, Message } from '@prisma/client';
+import type { Contact, Conversation, Label, Message, Note } from '@prisma/client';
 import type {
   AttachmentDTO,
+  AutomationMode,
   ContactDTO,
   ConversationDTO,
   MessageContentType,
   MessageDTO,
+  NoteDTO,
   SenderType,
 } from '@nexo/shared';
 
@@ -43,6 +45,17 @@ export function toMessageDTO(message: Message): MessageDTO {
   };
 }
 
+export function toNoteDTO(note: Note): NoteDTO {
+  return {
+    id: note.id,
+    contactId: note.contactId,
+    conversationId: note.conversationId ?? null,
+    body: note.body,
+    authorId: note.authorId ?? null,
+    createdAt: note.createdAt.toISOString(),
+  };
+}
+
 export type ConversationWithRelations = Conversation & {
   contact: Contact;
   labels: Label[];
@@ -58,6 +71,7 @@ export function toConversationDTO(conversation: ConversationWithRelations): Conv
     channel: conversation.channel,
     status: conversation.status,
     priority: conversation.priority,
+    automationMode: conversation.automationMode as AutomationMode,
     assigneeId: conversation.assigneeId,
     teamId: conversation.teamId,
     labels: conversation.labels.map((label) => label.name),

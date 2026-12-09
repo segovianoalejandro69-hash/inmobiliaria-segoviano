@@ -4,12 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/icons';
 import { Button, inputClass } from '@/components/ui';
+import { DEMO_MODE } from '@/lib/api';
 import { useStore } from '@/lib/store';
 
 export default function LoginPage() {
   const router = useRouter();
   const { ready, session, login, enterDemo } = useStore();
-  const [email, setEmail] = useState('alex@nexo.es');
+  const [email, setEmail] = useState('admin@nexo.local');
   const [password, setPassword] = useState('nexo1234');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -23,12 +24,18 @@ export default function LoginPage() {
     event.preventDefault();
     setLoading(true);
     setNotice(null);
-    const isDemo = await login(email, password);
+    const result = await login(email, password);
     setLoading(false);
-    if (isDemo) {
-      setNotice({ kind: 'info', text: 'La API no respondió. Entrando en modo demo con datos locales.' });
+    if (result === 'ok') {
+      router.push('/inbox');
+      return;
     }
-    setTimeout(() => router.push('/inbox'), 650);
+    if (result === 'demo') {
+      setNotice({ kind: 'info', text: 'Modo demo explícito activado.' });
+      router.push('/inbox');
+      return;
+    }
+    setNotice({ kind: 'error', text: 'Credenciales incorrectas o API no disponible. Revisa la conexión.' });
   };
 
   const demo = async () => {
@@ -123,13 +130,9 @@ export default function LoginPage() {
               </div>
             </label>
 
-            <div className="flex items-center justify-between">
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-muted">
-                <input type="checkbox" defaultChecked className="h-4 w-4 rounded border-line accent-[rgb(var(--c-primary))]" />
-                Recordarme
-              </label>
-              <span className="text-xs font-semibold text-primary">¿Olvidaste tu contraseña?</span>
-            </div>
+            <p className="text-[11px] leading-relaxed text-muted">
+              Usuario de prueba: <code className="rounded bg-raised px-1.5 py-0.5 text-ink">admin@nexo.local</code> / <code className="rounded bg-raised px-1.5 py-0.5 text-ink">nexo1234</code> (cámbialo en producción).
+            </p>
 
             <Button type="submit" variant="primary" size="lg" className="w-full" disabled={loading}>
               {loading ? 'Entrando…' : 'Entrar a Nexo Inbox'}
@@ -142,12 +145,16 @@ export default function LoginPage() {
             <span className="h-px flex-1 bg-line" />
           </div>
 
-          <Button variant="secondary" size="lg" className="w-full" icon="bolt" onClick={demo} disabled={loading}>
-            Explorar en modo demo
-          </Button>
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-muted">
-            Si la API no está disponible, el acceso automáticamente usa datos locales para que puedas revisar la interfaz.
-          </p>
+          {DEMO_MODE && (
+            <>
+              <Button variant="secondary" size="lg" className="w-full" icon="bolt" onClick={demo} disabled={loading}>
+                Explorar en modo demo
+              </Button>
+              <p className="mt-3 text-center text-[11px] leading-relaxed text-muted">
+                El modo demo sólo existe cuando NEXT_PUBLIC_DEMO_MODE=true. Sin esa variable, la aplicación exige API y base de datos reales.
+              </p>
+            </>
+          )}
         </div>
       </div>
     </div>

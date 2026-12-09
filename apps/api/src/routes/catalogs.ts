@@ -120,6 +120,51 @@ export async function catalogRoutes(app: FastifyInstance): Promise<void> {
     const rules = await prisma.automationRule.findMany({ orderBy: { createdAt: 'desc' } });
     return rules.map(automationDTO);
   });
+  app.patch<{ Params: { id: string } }>('/automations/:id', { preHandler: requireRole('ADMIN', 'SUPERVISOR') }, async (request) => {
+    const body = z.object({ enabled: z.boolean() }).parse(request.body);
+    const rule = await prisma.automationRule.update({
+      where: { id: request.params.id },
+      data: { enabled: body.enabled },
+    });
+    return automationDTO(rule);
+  });
+
+  /** Agentes disponibles para asignar conversaciones. Sin hashes ni secretos. */
+  app.get('/users', async () => {
+    const users = await prisma.user.findMany({
+      where: { active: true },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, email: true, role: true },
+    });
+    return users;
+  });
+
+  /** Equipos reales (persistidos). El reparto/horarios se documenta como P2. */
+  app.get('/teams', async () => {
+    const teams = await prisma.team.findMany({
+      orderBy: { name: 'asc' },
+      include: { _count: { select: { members: true, conversations: true } } },
+    });
+    return teams.map((team) => ({
+      id: team.id,
+      name: team.name,
+      description: team.description,
+      createdAt: team.createdAt.toISOString(),
+      memberCount: team._count.members,
+      conversationCount: team._count.conversations,
+    }));
+  });
+
+  app.post('/teams', { preHandler: requireRole('ADMIN', 'SUPERVISOR') }, async (request, reply) => {
+    const body = z.object({
+      name: z.string().min(1).max(100),
+      description: z.string().max(300).optional(),
+    }).parse(request.body);
+    const team = await prisma.team.create({ data: body });
+    reply.code(201);
+    return { id: team.id, name: team.name, description: team.description, createdAt: team.createdAt.toISOString(), memberCount: 0, conversationCount: 0 };
+  });
+
   app.post('/automations', { preHandler: requireRole('ADMIN', 'SUPERVISOR') }, async (request, reply) => {
     const body = automationSchema.parse(request.body);
     const rule = await prisma.automationRule.create({

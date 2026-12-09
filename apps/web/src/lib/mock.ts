@@ -197,54 +197,54 @@ const messageFor = (id: string) => MOCK_MESSAGES_BY_CONVERSATION[id]?.[MOCK_MESS
 
 export const MOCK_CONVERSATIONS: ConversationDTO[] = [
   {
-    id: 'conv1', contactId: 'c1', contact: MOCK_CONTACTS[0], channel: 'WEB', status: 'OPEN', priority: 'HIGH',
+    id: 'conv1', contactId: 'c1', contact: MOCK_CONTACTS[0], channel: 'WEB', status: 'OPEN', priority: 'HIGH', automationMode: 'AUTOMATIC',
     assigneeId: null, teamId: 't1', labels: ['Facturación', 'Urgente'], unreadCount: 2,
     lastMessage: messageFor('conv1'), lastActivityAt: ago(3), createdAt: ago(11),
     slaDueAt: ahead(22),
   },
   {
-    id: 'conv2', contactId: 'c2', contact: MOCK_CONTACTS[1], channel: 'WHATSAPP', status: 'OPEN', priority: 'NORMAL',
+    id: 'conv2', contactId: 'c2', contact: MOCK_CONTACTS[1], channel: 'WHATSAPP', status: 'OPEN', priority: 'NORMAL', automationMode: 'AUTOMATIC',
     assigneeId: 'u1', teamId: 't1', labels: ['Ventas'], unreadCount: 0,
     lastMessage: messageFor('conv2'), lastActivityAt: ago(12), createdAt: ago(30),
     slaDueAt: ahead(48),
   },
   {
-    id: 'conv3', contactId: 'c3', contact: MOCK_CONTACTS[2], channel: 'EMAIL', status: 'PENDING', priority: 'NORMAL',
+    id: 'conv3', contactId: 'c3', contact: MOCK_CONTACTS[2], channel: 'EMAIL', status: 'PENDING', priority: 'NORMAL', automationMode: 'AUTOMATIC',
     assigneeId: 'u1', teamId: 't2', labels: ['Soporte'], unreadCount: 1,
     lastMessage: messageFor('conv3'), lastActivityAt: ago(34), createdAt: ago(80),
     slaDueAt: ahead(26),
   },
   {
-    id: 'conv4', contactId: 'c4', contact: MOCK_CONTACTS[3], channel: 'TELEGRAM', status: 'OPEN', priority: 'URGENT',
+    id: 'conv4', contactId: 'c4', contact: MOCK_CONTACTS[3], channel: 'TELEGRAM', status: 'OPEN', priority: 'URGENT', automationMode: 'AUTOMATIC',
     assigneeId: null, teamId: 't2', labels: ['Incidente'], unreadCount: 3,
     lastMessage: messageFor('conv4'), lastActivityAt: ago(48), createdAt: ago(60),
     slaDueAt: ahead(8),
   },
   {
-    id: 'conv5', contactId: 'c5', contact: MOCK_CONTACTS[4], channel: 'INSTAGRAM', status: 'RESOLVED', priority: 'LOW',
+    id: 'conv5', contactId: 'c5', contact: MOCK_CONTACTS[4], channel: 'INSTAGRAM', status: 'RESOLVED', priority: 'LOW', automationMode: 'AUTOMATIC',
     assigneeId: 'u2', teamId: 't3', labels: ['Marketing'], unreadCount: 0,
     lastMessage: messageFor('conv5'), lastActivityAt: ago(120), createdAt: ago(190),
   },
   {
-    id: 'conv6', contactId: 'c6', contact: MOCK_CONTACTS[5], channel: 'WEB', status: 'OPEN', priority: 'NORMAL',
+    id: 'conv6', contactId: 'c6', contact: MOCK_CONTACTS[5], channel: 'WEB', status: 'OPEN', priority: 'NORMAL', automationMode: 'AUTOMATIC',
     assigneeId: null, teamId: null, labels: ['Onboarding'], unreadCount: 1,
     lastMessage: messageFor('conv6'), lastActivityAt: ago(180), createdAt: ago(200),
     slaDueAt: ahead(60),
   },
   {
-    id: 'conv7', contactId: 'c7', contact: MOCK_CONTACTS[6], channel: 'MESSENGER', status: 'SNOOZED', priority: 'NORMAL',
+    id: 'conv7', contactId: 'c7', contact: MOCK_CONTACTS[6], channel: 'MESSENGER', status: 'SNOOZED', priority: 'NORMAL', automationMode: 'AUTOMATIC',
     assigneeId: 'u1', teamId: 't1', labels: [], unreadCount: 0,
     lastMessage: messageFor('conv7'), lastActivityAt: ago(300), createdAt: ago(330),
     snoozedUntil: ahead(180),
   },
   {
-    id: 'conv8', contactId: 'c8', contact: MOCK_CONTACTS[7], channel: 'VOICE', status: 'OPEN', priority: 'HIGH',
+    id: 'conv8', contactId: 'c8', contact: MOCK_CONTACTS[7], channel: 'VOICE', status: 'OPEN', priority: 'HIGH', automationMode: 'AUTOMATIC',
     assigneeId: 'u3', teamId: 't2', labels: ['Logística'], unreadCount: 0,
     lastMessage: messageFor('conv8'), lastActivityAt: ago(360), createdAt: ago(380),
     slaDueAt: ahead(12),
   },
   {
-    id: 'conv9', contactId: 'c9', contact: MOCK_CONTACTS[8], channel: 'API', status: 'RESOLVED', priority: 'NORMAL',
+    id: 'conv9', contactId: 'c9', contact: MOCK_CONTACTS[8], channel: 'API', status: 'RESOLVED', priority: 'NORMAL', automationMode: 'AUTOMATIC',
     assigneeId: 'u1', teamId: null, labels: ['Integración'], unreadCount: 0,
     lastMessage: messageFor('conv9'), lastActivityAt: ago(1440), createdAt: ago(1520),
   },
@@ -279,35 +279,28 @@ export const MOCK_NOTES: NoteDTO[] = [
 ];
 
 export const MOCK_TEAMS: TeamDTO[] = [
-  {
-    id: 't1', name: 'Atención al cliente', description: 'Soporte general y facturación',
-    members: ['u1', 'u2'], schedule: { days: 'Lun – Vie', from: '09:00', to: '18:00', timezone: 'Europe/Madrid' },
-    rule: 'ROUND_ROBIN', active: true,
-  },
-  {
-    id: 't2', name: 'Soporte técnico', description: 'Incidentes y stack técnico',
-    members: ['u2', 'u3'], schedule: { days: 'Lun – Dom', from: '08:00', to: '22:00', timezone: 'Europe/Madrid' },
-    rule: 'BY_LOAD', active: true,
-  },
-  {
-    id: 't3', name: 'Ventas', description: 'Consultas de planes y renovaciones',
-    members: ['u1'], schedule: { days: 'Lun – Vie', from: '10:00', to: '19:00', timezone: 'Europe/Madrid' },
-    rule: 'BY_CHANNEL', active: false,
-  },
+  { id: 't1', name: 'Atención al cliente', description: 'Soporte general y facturación', createdAt: ago(60 * 24 * 90), memberCount: 2, conversationCount: 4 },
+  { id: 't2', name: 'Soporte técnico', description: 'Incidentes y stack técnico', createdAt: ago(60 * 24 * 60), memberCount: 2, conversationCount: 3 },
+  { id: 't3', name: 'Ventas', description: 'Consultas de planes y renovaciones', createdAt: ago(60 * 24 * 30), memberCount: 1, conversationCount: 2 },
 ];
 
 export const MOCK_AUTOMATIONS: AutomationDTO[] = [
-  { id: 'a1', name: 'Saludo automático al abrir chat', enabled: true, trigger: 'conversation.created', action: 'Enviar macro "Saludo inicial"' },
-  { id: 'a2', name: 'Asignar incidentes urgentes', enabled: true, trigger: 'priority = URGENT', action: 'Asignar a "Soporte técnico"' },
-  { id: 'a3', name: 'Posponer fuera de horario', enabled: false, trigger: 'fuera de horario laboral', action: 'Posponer hasta siguiente apertura' },
+  { id: 'a1', name: 'Etiquetar urgentes', enabled: true, trigger: 'MESSAGE_INBOUND', conditions: { bodyContains: 'urgente' }, actions: [{ type: 'ADD_LABEL', value: 'urgente' }] },
+  { id: 'a2', name: 'Asignar a soporte', enabled: true, trigger: 'CONVERSATION_CREATED', conditions: { channel: 'WEB' }, actions: [{ type: 'ASSIGN_TEAM', value: 't2' }] },
+  { id: 'a3', name: 'Notificar al equipo', enabled: false, trigger: 'STATUS_CHANGED', conditions: {}, actions: [{ type: 'NOTIFY', value: 'Cambio de estado' }] },
 ];
 
 export const MOCK_REPORT: ReportOverviewDTO = {
   total: 1284,
+  contactCount: 512,
   open: 37,
+  pending: 12,
   resolved: 1189,
+  newLeads: 18,
+  messagesReceived: 2310,
   avgFirstResponseMins: 3.4,
   avgResolutionMins: 42,
+  activity: [],
   csat: 4.8,
   csatCount: 326,
   byChannel: [

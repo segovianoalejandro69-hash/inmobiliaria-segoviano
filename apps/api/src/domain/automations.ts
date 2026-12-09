@@ -33,6 +33,16 @@ function matches(conditions: Record<string, unknown>, ctx: AutomationContext): b
 
 /** Ejecuta las reglas activas disparadas por un evento del inbox. */
 export async function runAutomations(trigger: AutomationTriggerName, ctx: AutomationContext): Promise<void> {
+  // Comprobación en servidor: aunque n8n/IA ya estuviera procesando el evento,
+  // el modo humano se lee de la base de datos en el momento de la ejecución.
+  const current = await prisma.conversation.findUnique({
+    where: { id: ctx.conversationId },
+    select: { automationMode: true },
+  });
+  if (!current || current.automationMode === 'HUMAN') {
+    console.info(`[automations] omitidas en ${ctx.conversationId}: conversación en modo humano.`);
+    return;
+  }
   const rules = await prisma.automationRule.findMany({ where: { enabled: true, trigger } });
   for (const rule of rules) {
     const conditions = (rule.conditions ?? {}) as Record<string, unknown>;

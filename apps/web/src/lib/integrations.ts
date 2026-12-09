@@ -166,6 +166,7 @@ export function initialIntegrations(): IntegrationState[] {
     return {
       channel: definition.id,
       enabled: definition.enabled,
+      configured: false,
       credentials,
       updatedAt: new Date().toISOString(),
     };

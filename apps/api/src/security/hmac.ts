@@ -29,9 +29,15 @@ export function verifyMetaSignature(secret: string, rawBody: string, header: str
   return Boolean(header?.startsWith('sha256=')) && verifyHmacSha256(secret, rawBody, header);
 }
 
-/** Verifica la firma de Telegram: HMAC-SHA256 del cuerpo con el token del bot. */
+/**
+ * Verificación HMAC opcional de Telegram. Telegram NO envía una firma HMAC,
+ * usa el header X-Telegram-Bot-Api-Secret-Token (ver TelegramAdapter.verify).
+ * Esta función queda corregida para cualquier uso futuro con un proxy que firme el
+ * cuerpo con HMAC-SHA256: HMAC-SHA256(rawBody, token) comparado con `sha256=<hex>`.
+ */
 export function verifyTelegramSignature(token: string, rawBody: string, header: string | undefined): boolean {
-  return safeEqual(signHmacSha256(token, token), header ?? '');
+  if (!token || !header || !header.startsWith('sha256=')) return false;
+  return safeEqual(signHmacSha256(token, rawBody), header.slice(7));
 }
 
 /**

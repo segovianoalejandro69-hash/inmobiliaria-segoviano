@@ -44,6 +44,13 @@ const schema = z.object({
 
   TELEGRAM_BOT_TOKEN: optionalString,
   TELEGRAM_WEBHOOK_SECRET: optionalString,
+  TELEGRAM_REAL: boolFromString(false),
+  PUBLIC_WEBHOOK_URL: optionalString,
+
+  // n8n: el CRM reenvía message.created a N8N_WEBHOOK_URL y acepta respuestas
+  // firmadas con el mismo secreto en /api/v1/integrations/n8n/reply.
+  N8N_WEBHOOK_URL: optionalString,
+  N8N_WEBHOOK_SECRET: optionalString,
 
   EMAIL_IMAP_HOST: z.string().default('imap.gmail.com'),
   EMAIL_IMAP_PORT: z.coerce.number().int().default(993),

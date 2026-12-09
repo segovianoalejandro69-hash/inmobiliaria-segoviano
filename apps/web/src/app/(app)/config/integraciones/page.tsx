@@ -2,12 +2,79 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import { Icon, type IconName } from '@/components/icons';
 import { Badge, Button, Card, Field, inputClass, SectionTitle, Toggle } from '@/components/ui';
+import { getN8nStatus, getTelegramStatus } from '@/lib/api';
 import { CHANNEL_DEFINITIONS, isConfigured, isSecretKey, maskSecret } from '@/lib/integrations';
 import { useStore } from '@/lib/store';
 import { cx } from '@/lib/utils';
 import type { Channel, IntegrationState, TestResultDTO } from '@/lib/types';
+
+/** Estado REAL consultado al servidor. Nunca muestra tokens. */
+function ConnectionStatusPanel() {
+  const telegram = useQuery({ queryKey: ['telegram-status'], queryFn: getTelegramStatus, retry: false });
+  const n8n = useQuery({ queryKey: ['n8n-status'], queryFn: getN8nStatus, retry: false });
+
+  const state = (data: { state?: string; configured?: boolean } | undefined, isError: boolean) => {
+    if (isError) return { tone: 'danger' as const, text: 'Error de conexión' };
+    const value = data?.state ?? (data?.configured ? 'CONNECTED' : 'CONFIG_PENDING');
+    if (value === 'CONNECTED') return { tone: 'primary' as const, text: 'Conectado y verificado' };
+    if (value === 'MISMATCH') return { tone: 'warn' as const, text: 'Configuración pendiente' };
+    return { tone: 'neutral' as const, text: 'Configuración pendiente' };
+  };
+
+  const tel = state(telegram.data, telegram.isError);
+  const automation = state(n8n.data, n8n.isError);
+
+  return (
+    <div className="mb-6 grid gap-4 lg:grid-cols-2">
+      <Card className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon name="telegram" size={20} /></span>
+            <div>
+              <h3 className="text-sm font-bold text-ink">Telegram</h3>
+              <p className="text-[11px] text-muted">Webhook entrante y sendMessage saliente</p>
+            </div>
+          </div>
+          <Badge tone={tel.tone}>{tel.text}</Badge>
+        </div>
+        <dl className="mt-4 space-y-2 text-[11px]">
+          <div className="flex items-start gap-2"><dt className="w-36 shrink-0 font-semibold text-muted">Webhook real</dt><dd className="min-w-0 flex-1 break-all font-mono text-ink">{telegram.data?.webhookUrl ?? 'No registrado'}</dd></div>
+          <div className="flex items-start gap-2"><dt className="w-36 shrink-0 font-semibold text-muted">URL esperada</dt><dd className="min-w-0 flex-1 break-all font-mono text-ink">{telegram.data?.expectedWebhookUrl ?? 'Configura PUBLIC_WEBHOOK_URL'}</dd></div>
+          <div className="flex items-start gap-2"><dt className="w-36 shrink-0 font-semibold text-muted">Última comprobación</dt><dd className="min-w-0 flex-1 text-ink">{telegram.data?.verifiedAt ? new Date(telegram.data.verifiedAt).toLocaleString('es-ES') : 'Sin comprobar'}</dd></div>
+          <div className="flex items-start gap-2"><dt className="w-36 shrink-0 font-semibold text-muted">Error</dt><dd className="min-w-0 flex-1 text-ink">{telegram.data?.lastError ?? 'Ninguno'}</dd></div>
+        </dl>
+        <p className="mt-3 rounded-lg bg-raised px-2.5 py-2 text-[10px] leading-relaxed text-muted">
+          Configura el bot con @BotFather, define <code className="font-mono">TELEGRAM_BOT_TOKEN</code> y <code className="font-mono">TELEGRAM_WEBHOOK_SECRET</code>, y registra el webhook manualmente con <code className="font-mono">setWebhook</code>. El CRM NO sobrescribe webhooks existentes. No compartas el mismo bot con el Telegram Trigger de n8n.
+        </p>
+      </Card>
+
+      <Card className="p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-soft text-primary"><Icon name="bolt" size={20} /></span>
+            <div>
+              <h3 className="text-sm font-bold text-ink">n8n</h3>
+              <p className="text-[11px] text-muted">CRM → n8n → CRM (respuesta firmada)</p>
+            </div>
+          </div>
+          <Badge tone={automation.tone}>{automation.text}</Badge>
+        </div>
+        <dl className="mt-4 space-y-2 text-[11px]">
+          <div className="flex items-start gap-2"><dt className="w-36 shrink-0 font-semibold text-muted">Webhook de salida</dt><dd className="min-w-0 flex-1 break-all font-mono text-ink">{n8n.data?.webhookUrl ?? 'Sin configurar'}</dd></div>
+          <div className="flex items-start gap-2"><dt className="w-36 shrink-0 font-semibold text-muted">Callback</dt><dd className="min-w-0 flex-1 break-all font-mono text-ink">{n8n.data?.callbackPath ?? '—'}</dd></div>
+          <div className="flex items-start gap-2"><dt className="w-36 shrink-0 font-semibold text-muted">Último evento</dt><dd className="min-w-0 flex-1 text-ink">{n8n.data?.lastDelivery ? `${n8n.data.lastDelivery.status} · ${new Date(n8n.data.lastDelivery.createdAt).toLocaleString('es-ES')}` : 'Sin eventos'}</dd></div>
+          <div className="flex items-start gap-2"><dt className="w-36 shrink-0 font-semibold text-muted">Error</dt><dd className="min-w-0 flex-1 text-ink">{n8n.data?.lastDelivery?.lastError ?? 'Ninguno'}</dd></div>
+        </dl>
+        <p className="mt-3 rounded-lg bg-raised px-2.5 py-2 text-[10px] leading-relaxed text-muted">
+          Importa <code className="font-mono">n8n-crm-integration.json</code>, configura <code className="font-mono">N8N_WEBHOOK_URL</code> y <code className="font-mono">N8N_WEBHOOK_SECRET</code>. El modo humano bloquea las respuestas automáticas aunque n8n ya esté procesando.
+        </p>
+      </Card>
+    </div>
+  );
+}
 
 function IntegrationCard({ integration }: { integration: IntegrationState }) {
   const definition = CHANNEL_DEFINITIONS.find((item) => item.id === integration.channel)!;
@@ -143,6 +210,8 @@ export default function IntegracionesPage() {
         action={<Badge tone="accent" icon="activity">{active} activos</Badge>}
       />
 
+      <div className="mb-6"><ConnectionStatusPanel /></div>
+
       <div className="mb-6 flex flex-wrap items-start gap-3 rounded-xl border border-line bg-primary-soft/50 p-4">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-primary"><Icon name="sparkles" size={20} /></span>
         <div className="min-w-[240px] flex-1">
@@ -162,7 +231,7 @@ export default function IntegracionesPage() {
       <div className="mt-6 rounded-xl border border-line bg-surface p-4 text-[11px] leading-relaxed text-muted">
         <h3 className="mb-2 flex items-center gap-2 text-xs font-bold text-ink"><Icon name="shield" size={15} className="text-primary" /> Buenas prácticas</h3>
         <ul className="list-inside list-disc space-y-1">
-          <li>Las credenciales se almacenan cifradas en el servidor; la API solo devuelve una máscara como <code className="font-mono">••••••••abcd</code>.</li>
+          <li>Las credenciales se guardan en la base de datos privada del servidor y la API solo devuelve máscaras como <code className="font-mono">••••••••abcd</code>. Usa una clave de servicio restringida al backend, nunca <code className="font-mono">service_role</code> en el frontend.</li>
           <li>Los canales sin credenciales quedan en <strong>sin_configurar</strong> y no rompen el arranque ni generan mensajes falsos.</li>
           <li>Los webhooks entrantes verifican siempre la firma HMAC SHA-256 o el token de verificación antes de procesar.</li>
         </ul>

@@ -12,6 +12,7 @@ import { requireAuth } from '../security/auth';
 import { toConversationDTO, toMessageDTO } from '../utils/dto';
 import { getCredentials } from '../channels/credentials';
 import { getAdapter } from '../channels/registry';
+import { recipientFor } from '../channels/recipient';
 import { scheduleSnooze } from '../jobs/snooze';
 import { enqueueWebhookEvent } from '../jobs/outbox';
 import { conversationInclude } from '../utils/includes';
@@ -19,6 +20,7 @@ import { conversationInclude } from '../utils/includes';
 const statuses = ['OPEN', 'PENDING', 'RESOLVED', 'SNOOZED'] as const;
 const channels = ['WEB', 'EMAIL', 'WHATSAPP', 'TELEGRAM', 'INSTAGRAM', 'MESSENGER', 'VOICE', 'API'] as const;
 const priorities = ['LOW', 'NORMAL', 'HIGH', 'URGENT'] as const;
+const automationModes = ['AUTOMATIC', 'HUMAN'] as const;
 
 const listQuery = z.object({
   status: z.enum(statuses).optional(),
@@ -89,6 +91,7 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       .object({
         status: z.enum(statuses).optional(),
         priority: z.enum(priorities).optional(),
+        automationMode: z.enum(automationModes).optional(),
         assigneeId: z.string().nullable().optional(),
         teamId: z.string().nullable().optional(),
         snoozedUntil: z.string().datetime().nullable().optional(),
@@ -110,6 +113,7 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
     const data: Prisma.ConversationUncheckedUpdateInput = {
       status: finalStatus,
       priority: body.priority ?? undefined,
+      automationMode: body.automationMode ?? undefined,
       assigneeId: body.assigneeId !== undefined ? body.assigneeId : undefined,
       teamId: body.teamId !== undefined ? body.teamId : undefined,
       snoozedUntil,
@@ -135,6 +139,43 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       });
       await enqueueWebhookEvent(conversation.channel, 'conversation.status_changed', { conversation: dto }, conversation.id);
     }
+    if (body.automationMode && body.automationMode !== conversation.automationMode) {
+      await enqueueWebhookEvent(
+        conversation.channel,
+        'conversation.automation_mode_changed',
+        { conversation: dto },
+        conversation.id,
+      );
+    }
+    return dto;
+  });
+
+  /** Control humano: HUMAN bloquea respuestas de n8n/IA en el servidor. */
+  app.post<{ Params: { id: string } }>('/conversations/:id/automation-mode', async (request) => {
+    const body = z.object({ mode: z.enum(automationModes) }).parse(request.body);
+    const conversation = await loadConversation(request.params.id);
+    const updated = await prisma.conversation.update({
+      where: { id: conversation.id },
+      data: { automationMode: body.mode },
+      include: conversationInclude,
+    });
+    const dto = toConversationDTO(updated);
+    emitInbox('conversation:updated', dto);
+    emitConversation('conversation:updated', conversation.id, dto);
+    await prisma.auditLog.create({
+      data: {
+        action: `AUTOMATION_MODE:${body.mode}`,
+        targetType: 'Conversation',
+        targetId: conversation.id,
+        metadata: { previous: conversation.automationMode } as Prisma.InputJsonValue,
+      },
+    });
+    await enqueueWebhookEvent(
+      conversation.channel,
+      'conversation.automation_mode_changed',
+      { conversation: dto },
+      conversation.id,
+    );
     return dto;
   });
 
@@ -174,7 +215,7 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
     // simula: se informa del estado en la respuesta.
     const credentials = await getCredentials(conversation.channel);
     const adapter = getAdapter(conversation.channel);
-    const to = conversation.contact.email ?? conversation.contact.phone ?? conversation.contact.externalId ?? '';
+    const to = recipientFor(conversation.contact, conversation.channel);
     let delivery: { delivered: boolean; provider: string; detail?: string } = { delivered: false, provider: adapter.id };
     try {
       const result = await adapter.send({

@@ -8,7 +8,7 @@ import {
   relativeTime, STATUS_LABEL, timeOnly,
 } from '@/lib/utils';
 import type {
-  ConversationDTO, LabelDTO, MacroDTO, MessageAttachmentDTO, MessageDTO, Priority, TeamDTO, UserDTO,
+  AutomationMode, ConversationDTO, LabelDTO, MacroDTO, MessageAttachmentDTO, MessageDTO, Priority, TeamDTO, UserDTO,
 } from '@/lib/types';
 
 interface Props {
@@ -28,6 +28,7 @@ interface Props {
   onPriority: (priority: Priority) => void;
   onAssign: (assigneeId: string | null, teamId?: string | null) => void;
   onToggleLabel: (label: string) => void;
+  onAutomationMode: (mode: AutomationMode) => void;
   onTyping: (active: boolean) => void;
 }
 
@@ -47,7 +48,7 @@ function slaLabel(iso?: string | null): { text: string; urgent: boolean } | null
 export function Thread({
   conversation, messages, typingName, users, teams, labels, macros,
   showContactPanel, onToggleContactPanel, onSend, onResolve, onSnooze, onReopen,
-  onPriority, onAssign, onToggleLabel, onTyping,
+  onPriority, onAssign, onToggleLabel, onAutomationMode, onTyping,
 }: Props) {
   const [draft, setDraft] = useState('');
   const [attachments, setAttachments] = useState<MessageAttachmentDTO[]>([]);
@@ -114,6 +115,19 @@ export function Thread({
                 {CHANNEL_LABEL[conversation.channel]}
               </span>
               <span className="rounded bg-raised px-1.5 py-0.5 text-[10px] font-semibold text-muted">{STATUS_LABEL[conversation.status]}</span>
+              <button
+                onClick={() => onAutomationMode(conversation.automationMode === 'HUMAN' ? 'AUTOMATIC' : 'HUMAN')}
+                title="Alternar entre control automático y humano"
+                className={cx(
+                  'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 transition',
+                  conversation.automationMode === 'HUMAN'
+                    ? 'bg-accent-soft text-accent ring-accent/20'
+                    : 'bg-primary-soft text-primary ring-primary/15',
+                )}
+              >
+                <Icon name={conversation.automationMode === 'HUMAN' ? 'user' : 'bot'} size={12} />
+                {conversation.automationMode === 'HUMAN' ? 'Modo humano' : 'Automático'}
+              </button>
               {sla && (
                 <span className={cx('rounded px-1.5 py-0.5 text-[10px] font-bold', sla.urgent ? 'bg-accent-soft text-accent' : 'bg-primary-soft text-primary')}>
                   {sla.text}
@@ -292,6 +306,11 @@ export function Thread({
       {/* Editor */}
       <div className="shrink-0 border-t border-line bg-surface px-4 py-3 sm:px-6">
         <div className="mx-auto max-w-3xl">
+          {conversation.automationMode === 'HUMAN' && (
+            <div className="mb-2 flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2 text-[11px] font-semibold text-accent">
+              <Icon name="shield" size={14} /> Modo humano activo: n8n no generará respuestas automáticas.
+            </div>
+          )}
           {attachments.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-2">
               {attachments.map((attachment, index) => (

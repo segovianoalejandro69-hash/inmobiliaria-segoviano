@@ -121,8 +121,11 @@ export function ContactPanel({
           )}
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {contact.attributes['Plan'] ? <Badge tone="accent">{String(contact.attributes['Plan'])}</Badge> : null}
-          <Badge tone="neutral">Contacto verificado</Badge>
+          {contact.attributes['dealStage'] ? <Badge tone="primary">{String(contact.attributes['dealStage'])}</Badge> : <Badge tone="neutral">Sin etapa comercial</Badge>}
+          {history[0] && <Badge tone="info">{CHANNEL_LABEL[history[0].channel]}</Badge>}
+          {history[0]?.assigneeId && (
+            <Badge tone="neutral">Responsable: {users.find((user) => user.id === history[0].assigneeId)?.name ?? '—'}</Badge>
+          )}
         </div>
       </div>
 

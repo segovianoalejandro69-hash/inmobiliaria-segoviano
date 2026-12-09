@@ -1,8 +1,9 @@
 /**
- * Cliente HTTP del frontend. Todas las peticiones apuntan a NEXT_PUBLIC_API_URL
- * (por defecto http://localhost:3001/api/v1). Si la API no responde, las lecturas
- * devuelven datos locales de demostración y las escrituras devuelven `false`
- * para que la capa de estado aplique el cambio únicamente en local.
+ * Cliente HTTP del frontend. Todas las peticiones apuntan a NEXT_PUBLIC_API_URL.
+ *
+ * REGLA: sin datos inventados. Si la API falla, se lanza ApiError y la interfaz
+ * muestra el error. Los datos de ejemplo SOLO se usan cuando se activa
+ * explícitamente NEXT_PUBLIC_DEMO_MODE=true (modo demostración deliberado).
  */
 import {
   MOCK_AUTOMATIONS,
@@ -15,6 +16,7 @@ import {
 } from './mock';
 import type {
   AutomationDTO,
+  AutomationMode,
   Channel,
   ContactDTO,
   ConversationDTO,
@@ -25,14 +27,16 @@ import type {
   MacroDTO,
   MessageAttachmentDTO,
   MessageDTO,
+  NoteDTO,
   ReportOverviewDTO,
   TestResultDTO,
+  UserDTO,
 } from './types';
 import { CHANNEL_DEFINITIONS } from './integrations';
 
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
 export const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:3001';
+export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
 const TOKEN_KEY = 'nexo.token';
 
@@ -70,10 +74,16 @@ export class ApiError extends Error {
   }
 }
 
+/** Sólo se usa si el modo demo fue activado explícitamente por el operador. */
+function demo<T>(value: T, operation: string): T {
+  if (!DEMO_MODE) throw new ApiError(`${operation}: el servidor no está disponible`, 0);
+  return value;
+}
+
 type RequestOptions = Omit<RequestInit, 'body'> & { body?: unknown; timeoutMs?: number };
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { timeoutMs = 2500, body, headers, ...rest } = options;
+  const { timeoutMs = 6000, body, headers, ...rest } = options;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const token = getToken();
@@ -90,21 +100,24 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     if (!response.ok) {
-      throw new ApiError(`HTTP ${response.status} en ${path}`, response.status);
+      let message = `HTTP ${response.status}`;
+      try {
+        const payload = (await response.json()) as { message?: string; error?: string };
+        if (payload.message) message = payload.message;
+        else if (payload.error) message = `${payload.error} (${response.status})`;
+      } catch {
+        /* cuerpo no JSON */
+      }
+      throw new ApiError(`${message} · ${path}`, response.status);
     }
     if (response.status === 204) return undefined as T;
     return (await response.json()) as T;
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new ApiError(`No se pudo conectar con la API (${detail})`, 0);
   } finally {
     clearTimeout(timer);
-  }
-}
-
-async function remote<T>(path: string, options: RequestOptions = {}): Promise<boolean> {
-  try {
-    await request<T>(path, options);
-    return true;
-  } catch {
-    return false;
   }
 }
 
@@ -116,8 +129,20 @@ export async function login(email: string, password: string): Promise<LoginRespo
   return request<LoginResponseDTO>('/auth/login', {
     method: 'POST',
     body: { email, password },
-    timeoutMs: 3000,
+    timeoutMs: 8000,
   });
+}
+
+export async function register(name: string, email: string, password: string): Promise<LoginResponseDTO> {
+  return request<LoginResponseDTO>('/auth/register', {
+    method: 'POST',
+    body: { name, email, password },
+    timeoutMs: 8000,
+  });
+}
+
+export async function getMe(): Promise<UserDTO> {
+  return request<UserDTO>('/auth/me');
 }
 
 /* ------------------------------------------------------------------ */
@@ -144,61 +169,64 @@ export async function listConversations(query: ConversationQuery = {}): Promise<
   const suffix = params.toString();
   try {
     return await request(`/conversations${suffix ? `?${suffix}` : ''}`);
-  } catch {
-    return MOCK_CONVERSATIONS_PAGE;
+  } catch (error) {
+    return demo(MOCK_CONVERSATIONS_PAGE, 'No se pudieron cargar las conversaciones');
   }
 }
 
-export async function getConversation(id: string): Promise<ConversationDetailDTO | null> {
+export async function getConversation(id: string): Promise<ConversationDetailDTO> {
   try {
     return await request<ConversationDetailDTO>(`/conversations/${id}`);
   } catch {
     const conversation = MOCK_CONVERSATIONS_PAGE.items.find((item) => item.id === id);
-    if (!conversation) return null;
-    return { ...conversation, messages: MOCK_MESSAGES_BY_CONVERSATION[id] ?? [] };
+    if (!conversation) throw new ApiError('Conversación no disponible', 0);
+    return demo(
+      { ...conversation, messages: MOCK_MESSAGES_BY_CONVERSATION[id] ?? [] },
+      'No se pudo cargar la conversación',
+    );
   }
 }
 
 export async function patchConversation(
   id: string,
   patch: Partial<Pick<ConversationDTO, 'status' | 'priority' | 'assigneeId' | 'teamId' | 'snoozedUntil'>>,
-): Promise<boolean> {
-  return remote(`/conversations/${id}`, { method: 'PATCH', body: patch });
+): Promise<ConversationDTO> {
+  return request(`/conversations/${id}`, { method: 'PATCH', body: patch });
+}
+
+export async function setAutomationMode(id: string, mode: AutomationMode): Promise<ConversationDTO> {
+  return request(`/conversations/${id}/automation-mode`, { method: 'POST', body: { mode } });
 }
 
 export async function postMessage(
   id: string,
   body: string,
   attachments?: MessageAttachmentDTO[],
-): Promise<MessageDTO | null> {
-  try {
-    return await request<MessageDTO>(`/conversations/${id}/messages`, {
-      method: 'POST',
-      body: { body, ...(attachments?.length ? { attachments } : {}) },
-    });
-  } catch {
-    return null;
-  }
+): Promise<MessageDTO & { delivery?: { delivered: boolean; provider: string; detail?: string } }> {
+  return request(`/conversations/${id}/messages`, {
+    method: 'POST',
+    body: { body, ...(attachments?.length ? { attachments } : {}) },
+  });
 }
 
-export async function postLabels(id: string, labels: string[]): Promise<boolean> {
-  return remote(`/conversations/${id}/labels`, { method: 'POST', body: { labels } });
+export async function postLabels(id: string, labels: string[]): Promise<ConversationDTO> {
+  return request(`/conversations/${id}/labels`, { method: 'POST', body: { labels } });
 }
 
 export async function postAssign(
   id: string,
   assigneeId: string | null,
   teamId?: string | null,
-): Promise<boolean> {
-  return remote(`/conversations/${id}/assign`, { method: 'POST', body: { assigneeId, teamId } });
+): Promise<ConversationDTO> {
+  return request(`/conversations/${id}/assign`, { method: 'POST', body: { assigneeId, teamId } });
 }
 
-export async function postResolve(id: string): Promise<boolean> {
-  return remote(`/conversations/${id}/resolve`, { method: 'POST', body: {} });
+export async function postResolve(id: string): Promise<ConversationDTO> {
+  return request(`/conversations/${id}/resolve`, { method: 'POST', body: {} });
 }
 
 /* ------------------------------------------------------------------ */
-/* Contactos                                                           */
+/* Contactos, notas y duplicados                                       */
 /* ------------------------------------------------------------------ */
 
 export async function listContacts(q = ''): Promise<{ items: ContactDTO[]; total: number }> {
@@ -213,12 +241,33 @@ export async function listContacts(q = ''): Promise<{ items: ContactDTO[]; total
             .some((value) => String(value).toLowerCase().includes(q.toLowerCase())),
         )
       : MOCK_CONTACTS_PAGE.items;
-    return { items: filtered, total: filtered.length };
+    return demo({ items: filtered, total: filtered.length }, 'No se pudieron cargar los contactos');
   }
 }
 
-export async function patchContact(id: string, patch: Partial<ContactDTO>): Promise<boolean> {
-  return remote(`/contacts/${id}`, { method: 'PATCH', body: patch });
+export async function createContact(payload: Partial<ContactDTO>): Promise<ContactDTO> {
+  return request('/contacts', { method: 'POST', body: payload });
+}
+
+export async function patchContact(id: string, patch: Partial<ContactDTO>): Promise<ContactDTO> {
+  return request(`/contacts/${id}`, { method: 'PATCH', body: patch });
+}
+
+export async function deleteContact(id: string): Promise<void> {
+  await request(`/contacts/${id}?confirm=true`, { method: 'DELETE' });
+}
+
+export async function listDuplicates(): Promise<{ groups: Array<{ key: string; contacts: ContactDTO[] }> }> {
+  return request('/contacts/duplicates');
+}
+
+export async function listNotes(contactId: string): Promise<NoteDTO[]> {
+  const response = await request<{ items: NoteDTO[] }>(`/contacts/${contactId}/notes`);
+  return response.items;
+}
+
+export async function addNote(contactId: string, body: string, conversationId?: string): Promise<NoteDTO> {
+  return request(`/contacts/${contactId}/notes`, { method: 'POST', body: { body, conversationId } });
 }
 
 /* ------------------------------------------------------------------ */
@@ -230,57 +279,96 @@ export async function listIntegrations(): Promise<IntegrationState[]> {
     const response = await request<Array<{ id: Channel; enabled: boolean; configured: boolean }>>('/integrations');
     return CHANNEL_DEFINITIONS.map((definition) => {
       const found = response.find((item) => item.id === definition.id);
+      const configured = found?.configured ?? false;
       return {
         channel: definition.id,
         enabled: found?.enabled ?? definition.enabled,
+        configured,
         credentials: {},
         updatedAt: new Date().toISOString(),
       };
     });
   } catch {
-    return CHANNEL_DEFINITIONS.map((definition) => ({
-      channel: definition.id,
-      enabled: definition.enabled,
-      credentials: {},
-    }));
+    return demo(
+      CHANNEL_DEFINITIONS.map((definition) => ({
+        channel: definition.id,
+        enabled: false,
+        configured: false,
+        credentials: {},
+      })),
+      'No se pudo consultar el estado de las integraciones',
+    );
   }
 }
 
 export async function saveIntegration(
   channel: Channel,
   payload: { enabled: boolean; credentials: Record<string, string> },
-): Promise<boolean> {
-  return remote(`/integrations/${channel}`, { method: 'PUT', body: payload });
+): Promise<void> {
+  await request(`/integrations/${channel}`, { method: 'PUT', body: payload });
 }
 
 export async function testIntegration(channel: Channel): Promise<TestResultDTO> {
   try {
     return await request<TestResultDTO>(`/integrations/${channel}/test`);
-  } catch {
-    return {
-      ok: false,
-      message: 'Modo demo: la API no está disponible. Guarda la configuración y vuelve a probar cuando esté activa.',
-    };
+  } catch (error) {
+    if (error instanceof ApiError && error.status > 0) throw error;
+    return demo({ ok: false, message: 'API no disponible' }, 'No se pudo probar la integración');
   }
 }
 
+export interface TelegramStatus {
+  connected: boolean;
+  state: string;
+  message: string;
+  webhookUrl: string | null;
+  expectedWebhookUrl?: string | null;
+  secretConfigured: boolean;
+  pendingUpdateCount?: number;
+  lastError?: string | null;
+  verifiedAt?: string;
+}
+
+export async function getTelegramStatus(): Promise<TelegramStatus> {
+  return request<TelegramStatus>('/integrations/telegram/status');
+}
+
+export interface N8nStatus {
+  configured: boolean;
+  webhookUrl: string | null;
+  callbackPath: string;
+  lastDelivery: { status: string; createdAt: string; lastError: string | null; processedAt: string | null } | null;
+}
+
+export async function getN8nStatus(): Promise<N8nStatus> {
+  return request<N8nStatus>('/integrations/n8n/status');
+}
+
 /* ------------------------------------------------------------------ */
-/* Catálogos e informes                                                */
+/* Catálogos, equipos e informes                                       */
 /* ------------------------------------------------------------------ */
+
+export async function listUsers(): Promise<UserDTO[]> {
+  return request<UserDTO[]>('/users');
+}
 
 export async function listLabels(): Promise<LabelDTO[]> {
   try {
     return await request('/labels');
   } catch {
-    return MOCK_LABELS;
+    return demo(MOCK_LABELS, 'No se pudieron cargar las etiquetas');
   }
+}
+
+export async function createLabel(payload: { name: string; color?: string; description?: string }): Promise<LabelDTO> {
+  return request('/labels', { method: 'POST', body: payload });
 }
 
 export async function listMacros(): Promise<MacroDTO[]> {
   try {
     return await request('/macros');
   } catch {
-    return MOCK_MACROS;
+    return demo(MOCK_MACROS, 'No se pudieron cargar las respuestas rápidas');
   }
 }
 
@@ -288,14 +376,46 @@ export async function listAutomations(): Promise<AutomationDTO[]> {
   try {
     return await request('/automations');
   } catch {
-    return MOCK_AUTOMATIONS;
+    return demo(MOCK_AUTOMATIONS, 'No se pudieron cargar las automatizaciones');
   }
+}
+
+export async function createAutomation(payload: {
+  name: string;
+  description?: string;
+  trigger: string;
+  conditions?: Record<string, unknown>;
+  actions?: Array<{ type: string; value: string }>;
+  enabled?: boolean;
+}): Promise<AutomationDTO> {
+  return request('/automations', { method: 'POST', body: payload });
+}
+
+export async function toggleAutomation(id: string, enabled: boolean): Promise<AutomationDTO> {
+  return request(`/automations/${id}`, { method: 'PATCH', body: { enabled } });
+}
+
+export interface TeamRecord {
+  id: string;
+  name: string;
+  description: string | null;
+  createdAt: string;
+  memberCount: number;
+  conversationCount: number;
+}
+
+export async function listTeams(): Promise<TeamRecord[]> {
+  return request('/teams');
+}
+
+export async function createTeam(payload: { name: string; description?: string }): Promise<TeamRecord> {
+  return request('/teams', { method: 'POST', body: payload });
 }
 
 export async function getReport(): Promise<ReportOverviewDTO> {
   try {
     return await request('/reports/overview');
   } catch {
-    return MOCK_REPORT;
+    return demo(MOCK_REPORT as unknown as ReportOverviewDTO, 'No se pudo cargar el informe');
   }
 }

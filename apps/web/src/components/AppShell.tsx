@@ -10,22 +10,30 @@ import { useTheme } from '@/lib/theme';
 import { cx } from '@/lib/utils';
 
 const NAV: Array<{ href: string; label: string; icon: IconName; group: string }> = [
-  { href: '/dashboard', label: 'Dashboard', icon: 'archive', group: 'Trabajo' },
-  { href: '/inbox', label: 'Bandeja', icon: 'inbox', group: 'Trabajo' },
+  { href: '/dashboard', label: 'Dashboard', icon: 'home', group: 'Trabajo' },
+  { href: '/inbox', label: 'Bandeja de entrada', icon: 'inbox', group: 'Trabajo' },
   { href: '/contactos', label: 'Contactos', icon: 'users', group: 'Trabajo' },
-  { href: '/informes', label: 'Informes', icon: 'chart', group: 'Trabajo' },
-  { href: '/config/integraciones', label: 'Integraciones', icon: 'settings', group: 'Configuración' },
+  { href: '/pipeline', label: 'Pipeline comercial', icon: 'chart', group: 'Trabajo' },
+  { href: '/informes', label: 'Informes', icon: 'activity', group: 'Trabajo' },
   { href: '/config/equipos', label: 'Equipos', icon: 'building', group: 'Configuración' },
+  { href: '/config/etiquetas', label: 'Etiquetas', icon: 'tag', group: 'Configuración' },
+  { href: '/config/automatizaciones', label: 'Automatizaciones', icon: 'bolt', group: 'Configuración' },
+  { href: '/config/integraciones', label: 'Integraciones', icon: 'settings', group: 'Configuración' },
+  { href: '/mercancia', label: 'Mercancía (módulo)', icon: 'archive', group: 'Recursos' },
   { href: '/ayuda', label: 'Ayuda', icon: 'help', group: 'Recursos' },
 ];
 
 const TITLES: Record<string, { title: string; subtitle: string }> = {
-  '/dashboard': { title: 'Dashboard de mercancía', subtitle: 'Inventario, ventas, compras y rentabilidad' },
+  '/dashboard': { title: 'Dashboard', subtitle: 'Indicadores reales de tu operación' },
   '/inbox': { title: 'Bandeja única', subtitle: 'Todas tus conversaciones, un solo lugar' },
   '/contactos': { title: 'Contactos', subtitle: 'Directorio y perfiles de tus clientes' },
-  '/informes': { title: 'Informes', subtitle: 'Rendimiento y satisfacción del equipo' },
-  '/config/integraciones': { title: 'Integraciones', subtitle: 'Conecta los canales de tu organización' },
-  '/config/equipos': { title: 'Equipos y horarios', subtitle: 'Reparto de conversaciones y reglas simples' },
+  '/pipeline': { title: 'Pipeline comercial', subtitle: 'Etapas reales de cada oportunidad' },
+  '/informes': { title: 'Informes', subtitle: 'Volumen, tiempos y satisfacción desde la base de datos' },
+  '/config/equipos': { title: 'Equipos', subtitle: 'Equipos y reglas activas' },
+  '/config/etiquetas': { title: 'Etiquetas', subtitle: 'Clasifica conversaciones y contactos' },
+  '/config/automatizaciones': { title: 'Automatizaciones', subtitle: 'Reglas ejecutadas por el servidor' },
+  '/config/integraciones': { title: 'Integraciones', subtitle: 'Estado real de Telegram, n8n y canales' },
+  '/mercancia': { title: 'Mercancía', subtitle: 'Módulo de inventario (datos locales, no CRM)' },
   '/ayuda': { title: 'Centro de ayuda', subtitle: 'Guías y respuestas rápidas' },
 };
 
@@ -48,7 +56,7 @@ function Brand() {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { ready, session, conversations, logout, apiOnline, realtime } = useStore();
+  const { ready, session, conversations, logout, apiOnline, realtime, error, clearError, refresh } = useStore();
   const { theme, toggle } = useTheme();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [userMenu, setUserMenu] = useState(false);
@@ -183,6 +191,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
         </header>
+        {error && (
+          <div className="flex shrink-0 items-start gap-3 border-b border-danger/20 bg-danger/5 px-4 py-2.5 sm:px-6" role="alert">
+            <Icon name="alert" size={16} className="mt-0.5 shrink-0 text-danger" />
+            <p className="min-w-0 flex-1 text-xs font-medium leading-relaxed text-ink">{error}</p>
+            <button onClick={() => void refresh()} className="shrink-0 rounded-md px-2 py-1 text-[11px] font-bold text-primary hover:bg-primary-soft">Reintentar</button>
+            <button onClick={clearError} className="shrink-0 rounded-md p-1 text-muted hover:bg-raised" aria-label="Cerrar aviso"><Icon name="close" size={14} /></button>
+          </div>
+        )}
         <main className="min-h-0 flex-1 overflow-hidden">{children}</main>
       </div>
     </div>

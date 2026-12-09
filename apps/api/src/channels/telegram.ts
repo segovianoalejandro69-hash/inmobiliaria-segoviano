@@ -82,6 +82,42 @@ export class TelegramAdapter implements ChannelAdapter {
   }
 }
 
+/**
+ * Estado REAL del webhook según Telegram (getWebhookInfo).
+ * Nunca devuelve el token: sólo datos públicos del webhook.
+ */
+export async function getTelegramWebhookInfo(token: string): Promise<{
+  ok: boolean;
+  url?: string;
+  hasCustomCertificate?: boolean;
+  pendingUpdateCount?: number;
+  lastError?: string;
+  verifiedAt: string;
+}> {
+  const response = await fetch(`https://api.telegram.org/bot${token}/getWebhookInfo`, {
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok) return { ok: false, lastError: `Telegram respondió HTTP ${response.status}`, verifiedAt: new Date().toISOString() };
+  const data = (await response.json()) as {
+    ok?: boolean;
+    result?: {
+      url?: string;
+      has_custom_certificate?: boolean;
+      pending_update_count?: number;
+      last_error_message?: string;
+    };
+  };
+  const result = data.result ?? {};
+  return {
+    ok: Boolean(data.ok),
+    url: result.url || undefined,
+    hasCustomCertificate: result.has_custom_certificate,
+    pendingUpdateCount: result.pending_update_count,
+    lastError: result.last_error_message || undefined,
+    verifiedAt: new Date().toISOString(),
+  };
+}
+
 /** Registra el webhook real en Telegram (llamado desde /integrations/:channel/test si se desea). */
 export async function registerTelegramWebhook(token: string, url: string, secretToken: string): Promise<boolean> {
   const response = await fetch(`https://api.telegram.org/bot${token}/setWebhook`, {

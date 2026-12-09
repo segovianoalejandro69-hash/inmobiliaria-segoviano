@@ -1,8 +1,6 @@
 /**
- * Espejo local de los DTOs definidos en CONTRATO.md / packages/shared.
- * Se mantienen aquí (sin importar de packages/shared) para que el build de
- * Next.js no dependa de paquetes del proyecto hermano. Cualquier cambio del
- * contrato debe reflejarse también en este archivo.
+ * Espejo local de los DTOs del backend / packages/shared.
+ * Fuente de verdad: CONTRATO.md y packages/shared/src/index.ts.
  */
 
 export type Role = 'ADMIN' | 'SUPERVISOR' | 'AGENT';
@@ -18,6 +16,7 @@ export type Channel =
 export type ConversationStatus = 'OPEN' | 'PENDING' | 'RESOLVED' | 'SNOOZED';
 export type Priority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
 export type SenderType = 'CONTACT' | 'AGENT' | 'BOT' | 'SYSTEM';
+export type AutomationMode = 'AUTOMATIC' | 'HUMAN';
 
 export interface ContactDTO {
   id: string;
@@ -56,6 +55,7 @@ export interface ConversationDTO {
   channel: Channel;
   status: ConversationStatus;
   priority: Priority;
+  automationMode: AutomationMode;
   assigneeId?: string | null;
   teamId?: string | null;
   labels: string[];
@@ -100,6 +100,7 @@ export interface LabelDTO {
   id: string;
   name: string;
   color: string;
+  description?: string;
 }
 
 export interface MacroDTO {
@@ -112,37 +113,45 @@ export interface MacroDTO {
 export interface AutomationDTO {
   id: string;
   name: string;
-  enabled: boolean;
+  description?: string;
   trigger: string;
-  action: string;
+  conditions: Record<string, unknown>;
+  actions: Array<{ type: string; value: string }>;
+  enabled: boolean;
 }
 
 export interface NoteDTO {
   id: string;
   contactId: string;
+  conversationId?: string | null;
   body: string;
-  authorId: string;
+  authorId?: string | null;
   createdAt: string;
 }
 
+/** Equipo real persistido en la base de datos. */
 export interface TeamDTO {
   id: string;
   name: string;
-  description: string;
-  members: string[];
-  schedule: { days: string; from: string; to: string; timezone: string };
-  rule: 'ROUND_ROBIN' | 'BY_CHANNEL' | 'BY_LOAD';
-  active: boolean;
+  description: string | null;
+  createdAt: string;
+  memberCount: number;
+  conversationCount: number;
 }
 
 export interface ReportOverviewDTO {
   total: number;
+  contactCount: number;
   open: number;
+  pending: number;
   resolved: number;
+  newLeads: number;
+  messagesReceived: number;
   avgFirstResponseMins: number;
   avgResolutionMins: number;
   byChannel: Array<{ channel: Channel; count: number; resolved: number }>;
   byAgent: Array<{ agentId: string; name: string; resolved: number; avgResponseMins: number }>;
+  activity: Array<{ id: string; type: string; label: string; at: string }>;
   csat: number;
   csatCount: number;
 }
@@ -150,6 +159,7 @@ export interface ReportOverviewDTO {
 export interface IntegrationState {
   channel: Channel;
   enabled: boolean;
+  configured: boolean;
   credentials: Record<string, string>;
   updatedAt?: string;
 }

@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Icon, type IconName } from '@/components/icons';
 import { ConversationList } from '@/components/inbox/ConversationList';
 import { Thread } from '@/components/inbox/Thread';
 import { ContactPanel } from '@/components/inbox/ContactPanel';
-import { DEMO_USERS, MOCK_REPORT } from '@/lib/mock';
+import { getReport } from '@/lib/api';
 import { useStore, type InboxFilter } from '@/lib/store';
 import { cx } from '@/lib/utils';
 import type { Channel, Priority } from '@/lib/types';
@@ -32,11 +33,12 @@ function Metric({ icon, label, value, tone = 'primary', hint }: {
 export default function InboxPage() {
   const store = useStore();
   const {
-    conversations, messages, contacts, labels, macros, notes, teams, integrations,
+    conversations, messages, contacts, users, labels, macros, notes, teams, integrations,
     session, selectedId, typingIn, selectConversation, sendMessage, resolveConversation,
     snoozeConversation, reopenConversation, setPriority, assignConversation,
-    toggleLabel, addNote, updateContact, setTyping,
+    toggleLabel, setAutomationMode, addNote, updateContact, setTyping,
   } = store;
+  const { data: report } = useQuery({ queryKey: ['report'], queryFn: getReport });
 
   const [filter, setFilter] = useState<InboxFilter>('unattended');
   const [search, setSearch] = useState('');
@@ -69,8 +71,8 @@ export default function InboxPage() {
         <Metric icon="bolt" label="Sin atender" value={metrics.unattended} tone="accent" />
         <Metric icon="user" label="Mías" value={metrics.mine} tone="info" />
         <Metric icon="circleCheck" label="Resueltas" value={metrics.resolved} tone="neutral" />
-        <Metric icon="clock" label="1ª respuesta" value={`${MOCK_REPORT.avgFirstResponseMins} min`} tone="primary" />
-        <Metric icon="smile" label="CSAT" value={`${MOCK_REPORT.csat}/5`} tone="accent" hint={`${MOCK_REPORT.csatCount} valoraciones`} />
+        <Metric icon="clock" label="1ª respuesta" value={report ? `${report.avgFirstResponseMins} min` : '—'} tone="primary" />
+        <Metric icon="smile" label="CSAT" value={report?.csatCount ? `${report.csat}/5` : '—'} tone="accent" hint={report?.csatCount ? `${report.csatCount} valoraciones` : 'Sin valoraciones'} />
         <Metric icon="settings" label="Canales activos" value={metrics.activeChannels} tone="info" />
       </div>
 
@@ -98,7 +100,7 @@ export default function InboxPage() {
               conversation={selected}
               messages={messages[selected.id] ?? []}
               typingName={typingIn[selected.id]}
-              users={DEMO_USERS}
+              users={users}
               teams={teams}
               labels={labels}
               macros={macros}
@@ -111,6 +113,7 @@ export default function InboxPage() {
               onPriority={(priority: Priority) => void setPriority(selected.id, priority)}
               onAssign={(assigneeId, teamId) => void assignConversation(selected.id, assigneeId, teamId)}
               onToggleLabel={(label) => void toggleLabel(selected.id, label)}
+              onAutomationMode={(mode) => void setAutomationMode(selected.id, mode)}
               onTyping={(active) => setTyping(selected.id, active)}
             />
           ) : (
@@ -133,8 +136,8 @@ export default function InboxPage() {
                 conversations={conversations}
                 notes={notes}
                 labels={labels}
-                users={DEMO_USERS}
-                onAddNote={(body) => addNote(selected.contactId, body)}
+                users={users}
+                onAddNote={(body) => void addNote(selected.contactId, body, selected.id)}
                 onUpdateContact={(patch) => void updateContact(selected.contactId, patch)}
                 onToggleLabel={(label) => void toggleLabel(selected.id, label)}
                 onSelectConversation={(id) => { selectConversation(id); setMobileView('thread'); }}

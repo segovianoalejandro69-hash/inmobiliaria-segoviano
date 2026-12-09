@@ -131,6 +131,31 @@ SLACK_WEBHOOK_URL
 NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SOCKET_URL, NEXT_PUBLIC_WIDGET_ID
 ```
 
+## Ampliaciones implementadas (P0/P1) — fuente de verdad
+
+Estos endpoints y campos ya existen en código y deben conservarse:
+
+```
+POST   /conversations/:id/automation-mode -> { mode: 'AUTOMATIC' | 'HUMAN' }
+GET    /contacts/duplicates               -> { groups: [{ key, contacts }] }
+GET    /contacts/:id/notes                -> { items: NoteDTO[] }
+POST   /contacts/:id/notes                -> { body, conversationId? } => NoteDTO
+DELETE /contacts/:id?confirm=true         -> 204
+GET    /users                             -> agentes activos (sin passwordHash)
+GET    /teams · POST /teams               -> equipos persistidos
+PATCH  /automations/:id                   -> { enabled } => AutomationDTO
+GET    /integrations/telegram/status      -> estado REAL (getWebhookInfo), sin token
+GET    /integrations/n8n/status           -> configuración y último evento, sin secretos
+POST   /integrations/n8n/reply            -> HMAC X-Nexo-Signature o X-Nexo-Api-Key
+```
+
+- `Conversation.automationMode` (`AUTOMATIC` / `HUMAN`) es obligatorio en el DTO. `HUMAN` bloquea reglas internas y respuestas de n8n; se comprueba en base de datos justo antes de responder.
+- Contrato CRM → n8n: `message.created` con `contact_id`, `conversation_id`, `message_id`, `channel`, `direction:'incoming'`, `automation_mode`, `content`, `created_at` y `delivery_id`. Sólo mensajes entrantes lo disparan.
+- n8n → CRM devuelve `delivery_id` + `conversation_id` + `body`; el servidor valida idempotencia, evita ciclos y respeta modo humano (409 `AUTOMATION_MODE_HUMAN`).
+- Notas internas: modelo `Note`, nunca enviadas al contacto ni publicadas por webhook.
+- El frontend NO usa mocks por defecto: `NEXT_PUBLIC_DEMO_MODE=true` es la única forma de activarlos.
+- Dashboard (`/dashboard`) e informes usan `/reports/overview`; el módulo de mercancía se movió a `/mercancia` y es local, no CRM.
+
 ## Reglas de código
 - TypeScript estricto. Sin `any` salvo casos justificados con comentario.
 - Nada de código copiado de Chatwoot. Nombres propios, estructura propia.
