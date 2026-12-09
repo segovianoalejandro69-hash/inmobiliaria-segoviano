@@ -17,6 +17,8 @@ Fecha de ejecución: 2026-12-08/09. Entorno: Windows, Node v24.22.1. Sin credenc
 | Autorización | `GET /api/v1/conversations` sin token | ✅ 401 `UNAUTHORIZED` |
 | Limitación de solicitudes | 12 intentos de login | ✅ el 11.º-12.º devuelve 401 «Demasiados intentos…» |
 | Callback n8n sin secretos | `POST /api/v1/integrations/n8n/reply` sin configurar | ✅ 503 `N8N_NOT_CONFIGURED` (no procesa) |
+| Servidor de producción Next.js | `npm run start --prefix apps/web -- -p 3100` | ✅ `/login`, `/inbox`, `/dashboard`, `/contactos`, `/pipeline` → 200 |
+| Render visual real | Navegador sobre `http://127.0.0.1:3100/login` y `/inbox` | ✅ pantalla de acceso y shell con los 10 elementos de navegación, badge «Sin conexión» y aviso de error (API no configurada) |
 
 **Total ejecutadas: 45 pruebas unitarias/de contrato + 4 comprobaciones HTTP. Todas aprobadas.**
 
@@ -29,6 +31,7 @@ Ninguna prueba ejecutada falló. Se corrigieron los errores detectados durante l
 - `verifyTelegramSignature` comparaba el token consigo mismo. Corregido (HMAC sobre el cuerpo crudo).
 - Tipos del informe frontend no coincidían con la respuesta real del backend (`byChannel`/`byAgent`/`csat`). Alineados.
 - `xlsx` se instalaba desde una URL externa en `package.json`; ya estaba resuelto en `node_modules` y el build pasó.
+- Transientemente las rutas `(app)` devolvieron 500 en `next start`: un servidor `next dev` preexistente estaba reescribiendo el mismo directorio `.next`. Se detuvieron los servidores de desarrollo, se reconstruyó y todas las rutas volvieron a 200. **No era un defecto del código**; no ejecutar `next dev` y `next start` simultáneamente sobre la misma carpeta.
 
 ## Pendientes (NO marcadas como completadas)
 
