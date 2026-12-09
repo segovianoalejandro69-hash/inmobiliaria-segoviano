@@ -11,8 +11,8 @@ echo  Espera a que diga "Ready" y no cierres esa ventana.
 echo.
 start "Servidor Dashboard" cmd /k "npm run dev:web"
 timeout /t 12 >nul
-start "" "http://localhost:3000/dashboard"
+start "" "http://localhost:3000/mercancia"
 echo  Listo. Si el navegador no abre, entra manualmente a:
-echo  http://localhost:3000/dashboard
+echo  http://localhost:3000/mercancia
 echo.
 pause
