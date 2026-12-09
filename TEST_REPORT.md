@@ -71,7 +71,7 @@ Requieren credenciales o infraestructura que no están disponibles en este entor
 | Aislamiento de datos / RLS en Supabase | Migración 0002 aplicada; falta prueba negativa con clave `anon` | Intentar lectura PostgREST con la publishable key: debe devolver 0 filas/error |
 | Despliegue en Vercel y verificación HTTPS | ✅ Ejecutada (web + API Ready, HTTPS 200) | — |
 | Persistencia desde otro dispositivo | URL pública ya disponible | Abrir la web desde otro dispositivo/navegador y repetir el ciclo |
-| CI de GitHub Actions | Fallaba en «Typecheck de la API» (cliente Prisma sin generar en checkout limpio); corregido añadiendo `db:generate` al workflow | Confirmar verde en el run del commit de corrección |
+| CI de GitHub Actions | ✅ Verde en `ee8f314` (Node 22: typecheck, builds y 45 tests). Diagnóstico: faltaba `db:generate` en checkout limpio; en Node 20 los tests del widget no pueden importar `.ts` (sin type-stripping), por lo que la matriz quedó en Node 22 (el runtime Docker sigue en Node 20 con JS compilado) | — |
 
 ## Nota sobre el estado de persistencia
 
