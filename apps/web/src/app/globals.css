@@ -25,23 +25,23 @@
 }
 
 .dark {
-  /* Gris oscuro tenue (sin negro): fondo de pantalla suave y neutro, con
-     el azul acero y el guinda empolvado como únicos acentos de color. */
-  --c-bg: 47 51 57;             /* #2F3339 gris oscuro tenue */
-  --c-surface: 54 59 66;        /* #363B42 */
-  --c-raised: 64 70 79;         /* #40464F */
-  --c-line: 82 90 102;          /* #525A66 */
-  --c-ink: 234 237 240;         /* #EAEDF0 */
-  --c-muted: 160 168 178;       /* #A0A8B2 */
-  --c-primary: 139 163 192;     /* #8BA3C0 azul acero claro y suave */
-  --c-primary-strong: 116 143 178;/* #748FB2 */
-  --c-primary-soft: 52 60 72;   /* #343C48 */
-  --c-accent: 192 139 150;      /* #C08B96 guinda empolvado claro */
-  --c-accent-strong: 176 116 130;/* #B07482 */
-  --c-accent-deep: 198 150 162; /* #C696A2 */
-  --c-accent-soft: 62 52 56;    /* #3E3438 */
-  --c-warn: 190 164 110;        /* #BEA46E */
-  --c-danger: 205 150 162;      /* #CD96A2 */
+  /* Gris oscuro tenue y más claro (sin negro): fondo de pantalla suave y
+     neutro, con el azul acero y el guinda empolvado como acentos. */
+  --c-bg: 59 64 72;             /* #3B4048 gris oscuro tenue aclarado */
+  --c-surface: 67 72 82;        /* #434852 */
+  --c-raised: 76 82 93;         /* #4C525D */
+  --c-line: 96 105 118;         /* #606976 */
+  --c-ink: 238 241 244;         /* #EEF1F4 */
+  --c-muted: 172 180 190;       /* #ACB4BE */
+  --c-primary: 143 167 196;     /* #8FA7C4 azul acero claro y suave */
+  --c-primary-strong: 120 147 182;/* #7893B6 */
+  --c-primary-soft: 62 70 84;   /* #3E4654 */
+  --c-accent: 196 143 154;      /* #C48F9A guinda empolvado claro */
+  --c-accent-strong: 180 120 134;/* #B47886 */
+  --c-accent-deep: 202 154 166; /* #CA9AA6 */
+  --c-accent-soft: 74 60 64;    /* #4A3C40 */
+  --c-warn: 194 168 114;        /* #C2A872 */
+  --c-danger: 209 154 166;      /* #D19AA6 */
 }
 
 @layer base {

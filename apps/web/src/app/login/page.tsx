@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Icon } from '@/components/icons';
+import { Logo } from '@/components/Logo';
 import { Button, inputClass } from '@/components/ui';
 import { DEMO_MODE } from '@/lib/api';
 import { useStore } from '@/lib/store';
@@ -49,9 +50,7 @@ export default function LoginPage() {
       {/* Panel visual de marca: superficie plana, azul + guinda, sin degradados */}
       <div className="hidden border-r border-line bg-surface p-10 text-ink lg:flex lg:flex-col lg:justify-between xl:p-14">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary-strong text-white">
-            <Icon name="inbox" size={21} strokeWidth={1.8} />
-          </span>
+          <Logo height={40} />
           <span className="leading-tight">
             <span className="block text-lg font-bold tracking-tight">Segoviano</span>
             <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.24em] text-primary">
@@ -95,7 +94,7 @@ export default function LoginPage() {
       <div className="flex items-center justify-center px-5 py-10 sm:px-10">
         <div className="w-full max-w-[400px] animate-fade-up">
           <div className="mb-8 flex items-center gap-2 lg:hidden">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-strong text-white"><Icon name="inbox" size={18} /></span>
+            <Logo height={30} />
             <span className="font-bold text-ink">Inmobiliaria Segoviano</span>
           </div>
 

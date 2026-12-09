@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Icon, type IconName } from './icons';
+import { Logo } from './Logo';
 import { Avatar, Badge } from './ui';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -42,9 +43,7 @@ const TITLES: Record<string, { title: string; subtitle: string }> = {
 function Brand() {
   return (
     <Link href="/inbox" className="flex items-center gap-2.5">
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-strong text-white">
-        <Icon name="inbox" size={19} strokeWidth={1.8} />
-      </span>
+      <Logo height={32} />
       <span className="leading-tight">
         <span className="block text-[15px] font-bold tracking-tight text-ink">Segoviano</span>
         <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[.2em] text-primary">
