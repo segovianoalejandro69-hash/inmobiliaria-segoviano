@@ -198,8 +198,13 @@ export async function n8nRoutes(app: FastifyInstance): Promise<void> {
     }
     try {
       const info = await getTelegramWebhookInfo(token);
+      // PUBLIC_WEBHOOK_URL puede ser el dominio base, la base + /api/v1 o la
+      // URL completa del webhook (convención de .env.example y del smoke test):
+      // se normaliza para no duplicar el path y reportar siempre MISMATCH.
       const expected = env.PUBLIC_WEBHOOK_URL
-        ? `${env.PUBLIC_WEBHOOK_URL.replace(/\/$/, '')}/api/v1/webhooks/telegram`
+        ? `${env.PUBLIC_WEBHOOK_URL.replace(/\/+$/, '')
+            .replace(/\/api\/v1\/webhooks\/telegram$/i, '')
+            .replace(/\/api\/v1$/i, '')}/api/v1/webhooks/telegram`
         : null;
       const connected = info.ok && Boolean(info.url) && (!expected || info.url === expected);
       return {
