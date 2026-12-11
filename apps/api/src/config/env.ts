@@ -30,6 +30,9 @@ const schema = z.object({
   AI_PROVIDER: z.enum(['none', 'openai', 'local']).default('none'),
   AI_MODEL: z.string().default('gpt-4o-mini'),
   OPENAI_API_KEY: optionalString,
+  // Base URL compatible con OpenAI (p. ej. https://openrouter.ai/api/v1).
+  // Vacía = https://api.openai.com/v1. La clave vive solo en el servidor.
+  OPENAI_BASE_URL: optionalString,
   OLLAMA_URL: z.string().url().default('http://localhost:11434'),
 
   WHATSAPP_WABA_ID: optionalString,

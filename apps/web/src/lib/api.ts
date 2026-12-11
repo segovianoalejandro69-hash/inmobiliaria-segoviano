@@ -543,6 +543,33 @@ export async function deleteProperty(id: string): Promise<void> {
   }
 }
 
+/* ------------------------------------------------------------------ */
+/* IA: copiloto, resumen y chatbot interno                             */
+/* ------------------------------------------------------------------ */
+
+export type CopilotAction = 'draft' | 'improve' | 'summarize' | 'translate';
+
+export interface AiChatSource {
+  source: string;
+  content: string;
+  score: number;
+}
+
+export async function copilot(action: CopilotAction, text: string): Promise<{ content: string; provider: string }> {
+  return request('/ai/copilot', { method: 'POST', body: { action, text } });
+}
+
+export async function aiChat(
+  message: string,
+  history: Array<{ role: 'user' | 'assistant'; content: string }>,
+): Promise<{ content: string; provider: string; sources: AiChatSource[] }> {
+  return request('/ai/chat', { method: 'POST', body: { message, history } });
+}
+
+export async function aiStatus(): Promise<{ provider: string; model: string; configured: boolean }> {
+  return request('/ai/status');
+}
+
 export async function getReport(): Promise<ReportOverviewDTO> {
   try {
     return await request('/reports/overview');

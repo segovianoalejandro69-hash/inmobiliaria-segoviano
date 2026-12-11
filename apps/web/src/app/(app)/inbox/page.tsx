@@ -37,6 +37,7 @@ export default function InboxPage() {
     session, selectedId, typingIn, selectConversation, sendMessage, resolveConversation,
     snoozeConversation, reopenConversation, setPriority, assignConversation,
     toggleLabel, setAutomationMode, addNote, updateContact, setTyping,
+    aiSuggest, summarizeConversation,
   } = store;
   const { data: report } = useQuery({ queryKey: ['report'], queryFn: getReport });
 
@@ -114,6 +115,8 @@ export default function InboxPage() {
               onAssign={(assigneeId, teamId) => void assignConversation(selected.id, assigneeId, teamId)}
               onToggleLabel={(label) => void toggleLabel(selected.id, label)}
               onAutomationMode={(mode) => void setAutomationMode(selected.id, mode)}
+              onAiSuggest={(action, text) => aiSuggest(action, text)}
+              onAiSummarize={() => summarizeConversation(selected.id)}
               onTyping={(active) => setTyping(selected.id, active)}
             />
           ) : (

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Icon, type IconName } from './icons';
 import { Logo } from './Logo';
+import { AiChat } from './AiChat';
 import { Avatar, Badge } from './ui';
 import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
@@ -202,6 +203,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         )}
         <main className="min-h-0 flex-1 overflow-hidden">{children}</main>
       </div>
+
+      <AiChat />
     </div>
   );
 }

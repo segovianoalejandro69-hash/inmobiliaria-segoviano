@@ -72,6 +72,8 @@ interface StoreValue {
   addTeam: (name: string, description?: string) => Promise<void>;
   toggleAutomation: (id: string, enabled: boolean) => Promise<void>;
   setTyping: (conversationId: string, active: boolean) => void;
+  aiSuggest: (action: api.CopilotAction, text: string) => Promise<string>;
+  summarizeConversation: (conversationId: string) => Promise<string>;
   refresh: () => Promise<void>;
 }
 
@@ -391,6 +393,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } catch (cause) { fail(cause); }
   }, [session?.user.id, fail]);
 
+  const aiSuggest = useCallback(async (action: api.CopilotAction, text: string): Promise<string> => {
+    if (!text.trim()) return '';
+    try {
+      const result = await api.copilot(action, text);
+      setError(null);
+      return result.content;
+    } catch (cause) {
+      fail(cause);
+      return '';
+    }
+  }, [fail]);
+
+  const summarizeConversation = useCallback(async (conversationId: string): Promise<string> => {
+    const conversation = conversations.find((item) => item.id === conversationId);
+    const history = messages[conversationId] ?? [];
+    if (!conversation || history.length === 0) return '';
+    const transcript = history
+      .map((item) => `${item.senderType === 'CONTACT' ? conversation.contact.name ?? 'Cliente' : item.senderType === 'BOT' ? 'Asistente IA' : 'Equipo'}: ${item.body}`)
+      .join('\n')
+      .slice(0, 12_000);
+    try {
+      const result = await api.copilot('summarize', transcript);
+      setError(null);
+      if (result.content && result.provider !== 'none') {
+        await addNote(conversation.contactId, `Resumen IA: ${result.content}`, conversationId);
+      }
+      return result.content;
+    } catch (cause) {
+      fail(cause);
+      return '';
+    }
+  }, [conversations, messages, addNote, fail]);
+
   const updateContact = useCallback(async (id: string, patch: Partial<ContactDTO>) => {
     setContacts((current) => current.map((item) => (item.id === id ? { ...item, ...patch } : item)));
     setConversations((current) => current.map((item) => (item.contactId === id ? { ...item, contact: { ...item.contact, ...patch } } : item)));
@@ -465,7 +500,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     login, enterDemo, logout, selectConversation, sendMessage, resolveConversation,
     snoozeConversation, reopenConversation, setPriority, assignConversation, toggleLabel,
     setAutomationMode, addNote, updateContact, createContact, deleteContact,
-    saveIntegration, testIntegration, addTeam, toggleAutomation, setTyping, refresh,
+    saveIntegration, testIntegration, addTeam, toggleAutomation, setTyping, aiSuggest, summarizeConversation, refresh,
   }), [
     ready, session, apiOnline, realtime, error,
     conversations, messages, contacts, users, labels, macros, notes, teams, automations,
@@ -473,7 +508,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     login, enterDemo, logout, selectConversation, sendMessage, resolveConversation,
     snoozeConversation, reopenConversation, setPriority, assignConversation, toggleLabel,
     setAutomationMode, addNote, updateContact, createContact, deleteContact,
-    saveIntegration, testIntegration, addTeam, toggleAutomation, setTyping, refresh,
+    saveIntegration, testIntegration, addTeam, toggleAutomation, setTyping, aiSuggest, summarizeConversation, refresh,
   ]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

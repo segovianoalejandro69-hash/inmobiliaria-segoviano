@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { env } from '../config/env';
 import { requireAuth, requireRole } from '../security/auth';
-import { aiConfigured } from '../ai/embeddings';
+import { aiConfigured, completeChat } from '../ai/embeddings';
 import { answerWithRag, indexHelpArticles, searchKnowledge } from '../ai/rag';
 import { copilot, handoffToHuman } from '../ai/copilot';
 
@@ -23,6 +23,51 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
       })
       .parse(request.body);
     return copilot(body.action, body.text);
+  });
+
+  /**
+   * Chatbot interno del CRM: el equipo pregunta en lenguaje natural y la IA
+   * responde con el contexto de los artículos de ayuda (RAG si está indexado).
+   * Solo lectura de conocimiento: nunca ejecuta acciones ni envía mensajes.
+   */
+  app.post('/ai/chat', async (request) => {
+    const body = z
+      .object({
+        message: z.string().min(1).max(4000),
+        history: z
+          .array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().min(1).max(4000) }))
+          .max(10)
+          .default([]),
+      })
+      .parse(request.body);
+
+    let sources: Array<{ source: string; content: string; score: number }> = [];
+    let context = '';
+    if (aiConfigured()) {
+      try {
+        const found = await searchKnowledge(body.message, 3);
+        sources = found.map((item) => ({ source: item.source, content: item.content.slice(0, 300), score: item.score }));
+        if (found.length > 0) {
+          context = `\n\nContexto de la base de conocimiento:\n${found.map((item, i) => `[${i + 1}] ${item.content}`).join('\n')}`;
+        }
+      } catch {
+        sources = [];
+        context = '';
+      }
+    }
+
+    const system =
+      'Eres el asistente virtual interno de Inmobiliaria Segoviano (CRM para venta y alquiler de propiedades). ' +
+      'Ayuda al equipo a atender clientes: sugiere mensajes, resume conversaciones, traduce y explica el uso del CRM. ' +
+      'Responde en español, breve y útil. No inventes precios ni disponibilidad de propiedades concretas si no constan en el contexto.' +
+      context;
+    const transcript = [
+      ...body.history.map((turn) => `${turn.role === 'user' ? 'Usuario' : 'Asistente'}: ${turn.content}`),
+      `Usuario: ${body.message}`,
+      'Asistente:',
+    ].join('\n');
+    const content = await completeChat(system, transcript);
+    return { content, provider: 'configured' as const, sources };
   });
 
   app.post('/ai/answer', async (request) => {

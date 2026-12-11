@@ -29,10 +29,12 @@ interface Props {
   onAssign: (assigneeId: string | null, teamId?: string | null) => void;
   onToggleLabel: (label: string) => void;
   onAutomationMode: (mode: AutomationMode) => void;
+  onAiSuggest: (action: 'draft' | 'improve' | 'summarize', text: string) => Promise<string>;
+  onAiSummarize: () => Promise<string>;
   onTyping: (active: boolean) => void;
 }
 
-type Menu = 'priority' | 'assign' | 'labels' | 'macros' | null;
+type Menu = 'priority' | 'assign' | 'labels' | 'macros' | 'ai' | null;
 
 function dayKey(iso: string): string {
   return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -48,12 +50,14 @@ function slaLabel(iso?: string | null): { text: string; urgent: boolean } | null
 export function Thread({
   conversation, messages, typingName, users, teams, labels, macros,
   showContactPanel, onToggleContactPanel, onSend, onResolve, onSnooze, onReopen,
-  onPriority, onAssign, onToggleLabel, onAutomationMode, onTyping,
+  onPriority, onAssign, onToggleLabel, onAutomationMode, onAiSuggest, onAiSummarize, onTyping,
 }: Props) {
   const [draft, setDraft] = useState('');
   const [attachments, setAttachments] = useState<MessageAttachmentDTO[]>([]);
   const [menu, setMenu] = useState<Menu>(null);
   const [sending, setSending] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -94,6 +98,33 @@ export function Thread({
       name: file.name,
     }));
     setAttachments((current) => [...current, ...next]);
+  };
+
+  const lastIncoming = [...messages].reverse().find((item) => item.direction === 'INBOUND');
+
+  const runAiDraft = async () => {
+    setMenu(null);
+    setAiBusy(true);
+    const text = await onAiSuggest('draft', lastIncoming?.body ?? '');
+    if (text) setDraft(text);
+    setAiBusy(false);
+  };
+
+  const runAiImprove = async () => {
+    setMenu(null);
+    if (!draft.trim()) return;
+    setAiBusy(true);
+    const text = await onAiSuggest('improve', draft);
+    if (text) setDraft(text);
+    setAiBusy(false);
+  };
+
+  const runAiSummarize = async () => {
+    setMenu(null);
+    setAiBusy(true);
+    const text = await onAiSummarize();
+    setAiBusy(false);
+    if (text) setAiNotice(text);
   };
 
   const assignee = users.find((user) => user.id === conversation.assigneeId);
@@ -203,6 +234,26 @@ export function Thread({
                 </div>
               )}
             </div>
+            <div className="relative">
+              <button onClick={() => setMenu(menu === 'ai' ? null : 'ai')} className="rounded-lg p-2 text-primary hover:bg-primary-soft" title="Funciones de IA">
+                <Icon name="sparkles" size={17} />
+              </button>
+              {menu === 'ai' && (
+                <div className="absolute right-0 top-10 z-30 w-56 rounded-xl border border-line bg-surface p-1.5 shadow-pop">
+                  <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">Asistente IA</p>
+                  <button onClick={() => void runAiDraft()} disabled={aiBusy || !lastIncoming} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-ink hover:bg-raised disabled:opacity-50">
+                    <Icon name="pencil" size={13} className="text-primary" /> Redactar respuesta
+                  </button>
+                  <button onClick={() => void runAiImprove()} disabled={aiBusy || !draft.trim()} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-ink hover:bg-raised disabled:opacity-50">
+                    <Icon name="sparkles" size={13} className="text-primary" /> Mejorar mi texto
+                  </button>
+                  <button onClick={() => void runAiSummarize()} disabled={aiBusy || messages.length === 0} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs font-semibold text-ink hover:bg-raised disabled:opacity-50">
+                    <Icon name="bolt" size={13} className="text-primary" /> Resumir conversación
+                  </button>
+                  {aiBusy && <p className="px-2 py-1 text-[10px] text-muted">La IA está trabajando…</p>}
+                </div>
+              )}
+            </div>
             <button onClick={onToggleContactPanel} className="rounded-lg p-2 text-muted hover:bg-raised hover:text-ink" title="Perfil del contacto">
               <Icon name={showContactPanel ? 'chevronRight' : 'chevronLeft'} size={17} />
             </button>
@@ -306,6 +357,13 @@ export function Thread({
       {/* Editor */}
       <div className="shrink-0 border-t border-line bg-surface px-4 py-3 sm:px-6">
         <div className="mx-auto max-w-3xl">
+          {aiNotice && (
+            <div className="mb-2 flex items-start gap-2 rounded-lg bg-primary-soft px-3 py-2 text-[11px] leading-relaxed text-primary">
+              <Icon name="sparkles" size={14} className="mt-0.5 shrink-0" />
+              <p className="min-w-0 flex-1 whitespace-pre-wrap">{aiNotice}</p>
+              <button onClick={() => setAiNotice(null)} className="shrink-0 rounded p-0.5 hover:bg-surface" aria-label="Cerrar resumen"><Icon name="close" size={12} /></button>
+            </div>
+          )}
           {conversation.automationMode === 'HUMAN' && (
             <div className="mb-2 flex items-center gap-2 rounded-lg bg-accent-soft px-3 py-2 text-[11px] font-semibold text-accent">
               <Icon name="shield" size={14} /> Modo humano activo: n8n no generará respuestas automáticas.
@@ -351,6 +409,7 @@ export function Thread({
                   </div>
                 )}
               </div>
+              <button onClick={() => (draft.trim() ? void runAiImprove() : void runAiDraft())} disabled={aiBusy} className="rounded-lg p-1.5 text-primary hover:bg-primary-soft disabled:opacity-50" title="IA: redactar o mejorar el texto"><Icon name="sparkles" size={16} /></button>
               <button onClick={() => setDraft((current) => `${current}${current ? ' ' : ''}😊`)} className="rounded-lg p-1.5 text-muted hover:bg-raised hover:text-ink" title="Añadir emoji"><Icon name="smile" size={16} /></button>
               <span className="ml-auto hidden pr-2 text-[10px] text-muted sm:block">Enter para enviar · Shift+Enter para salto</span>
               <Button size="sm" variant="primary" icon="send" onClick={() => void send()} disabled={sending || (!draft.trim() && attachments.length === 0)}>
