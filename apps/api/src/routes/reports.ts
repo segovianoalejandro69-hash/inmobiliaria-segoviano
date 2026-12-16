@@ -8,6 +8,37 @@ function average(values: number[]): number {
   return Math.round((values.reduce((sum, value) => sum + value, 0) / values.length) * 10) / 10;
 }
 
+/** Intenciones reconocidas en el informe (espejo del enum `intent` de Conversation). */
+const INTENT_KEYS = ['SALES', 'SUPPORT', 'COMPLAINT', 'HUMAN_REQUEST', 'OTHER'] as const;
+type IntentKey = (typeof INTENT_KEYS)[number];
+
+/** Etiquetas automáticas de intención -> clave del informe. */
+const INTENT_LABEL_TO_KEY: Record<string, IntentKey> = {
+  'intent-ventas': 'SALES',
+  'intent-soporte': 'SUPPORT',
+  'intent-queja': 'COMPLAINT',
+  'intent-humano': 'HUMAN_REQUEST',
+  'intent-otro': 'OTHER',
+};
+
+/**
+ * Intención de una conversación sin depender de que el schema ya tenga el
+ * campo `intent`: si la fila lo trae (tras el merge del backend) se usa ese
+ * valor; si es null o no existe, se deriva de las etiquetas `intent-*`.
+ * Si hubiera varias etiquetas `intent-*`, gana la primera de INTENT_KEYS.
+ */
+function resolveIntentKey(row: Record<string, unknown>, labelNames: string[]): IntentKey | 'unclassified' {
+  const direct = row.intent;
+  if (typeof direct === 'string' && (INTENT_KEYS as readonly string[]).includes(direct)) {
+    return direct as IntentKey;
+  }
+  for (const key of INTENT_KEYS) {
+    const label = Object.keys(INTENT_LABEL_TO_KEY).find((name) => INTENT_LABEL_TO_KEY[name] === key);
+    if (label && labelNames.includes(label)) return key;
+  }
+  return 'unclassified';
+}
+
 /**
  * Todas las cifras se calculan desde la base de datos. Si no hay datos,
  * devuelve 0 o listas vacías: nunca se inventa actividad.
@@ -31,6 +62,10 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       users,
       recentConversations,
       recentMessages,
+      resolvedByAi,
+      pendingFollowUp,
+      intentRows,
+      handoffAuditRows,
     ] = await Promise.all([
       prisma.conversation.count(),
       prisma.conversation.count({ where: { status: 'OPEN' } }),
@@ -56,7 +91,55 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
         take: 5,
         select: { id: true, direction: true, body: true, createdAt: true, conversationId: true },
       }),
+      // Resueltas por IA: RESOLVED con al menos un mensaje saliente del bot.
+      prisma.conversation.count({
+        where: {
+          status: 'RESOLVED',
+          messages: { some: { direction: 'OUTBOUND', senderType: 'BOT' } },
+        },
+      }),
+      // Pendientes de seguimiento (definición): OPEN sin agente asignado o
+      // con mensajes sin leer. Distinto de `pending` (estado PENDING del
+      // ciclo de vida, que se mantiene tal cual arriba).
+      prisma.conversation.count({
+        where: { status: 'OPEN', OR: [{ assigneeId: null }, { unreadCount: { gt: 0 } }] },
+      }),
+      // Filas para intención/derivación: `include` sin `select` de escalares
+      // para no romper si el campo `intent` aún no existe en el schema; tras
+      // el merge la fila lo traerá y resolveIntentKey lo preferirá.
+      prisma.conversation.findMany({
+        include: { labels: { select: { name: true } } },
+      }),
+      prisma.auditLog.findMany({
+        where: { action: 'AI_HANDOFF', targetType: 'Conversation', targetId: { not: null } },
+        select: { targetId: true },
+      }),
     ]);
+
+    // Distribución de intenciones + transferidas a humano (unión de fuentes).
+    const intentDistribution: Record<IntentKey | 'unclassified', number> = {
+      SALES: 0,
+      SUPPORT: 0,
+      COMPLAINT: 0,
+      HUMAN_REQUEST: 0,
+      OTHER: 0,
+      unclassified: 0,
+    };
+    const transferredIds = new Set<string>();
+    const knownConversationIds = new Set(intentRows.map((row) => row.id));
+    for (const rawRow of intentRows) {
+      const row = rawRow as unknown as Record<string, unknown> & { id: string; labels: Array<{ name: string }> };
+      const labelNames = row.labels.map((label) => label.name);
+      intentDistribution[resolveIntentKey(row, labelNames)] += 1;
+      if (labelNames.includes('requiere-humano')) transferredIds.add(row.id);
+    }
+    // Auditoría AI_HANDOFF: solo cuentan conversaciones que aún existen.
+    for (const auditRow of handoffAuditRows) {
+      if (auditRow.targetId && knownConversationIds.has(auditRow.targetId)) {
+        transferredIds.add(auditRow.targetId);
+      }
+    }
+    const transferredToHuman = transferredIds.size;
 
     const firstResponses = timings
       .filter((item) => item.firstResponseAt)
@@ -114,6 +197,11 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
 
     return {
       total,
+      totalConversations: total,
+      resolvedByAi,
+      transferredToHuman,
+      pendingConversations: pendingFollowUp,
+      intentDistribution,
       contactCount: await prisma.contact.count(),
       open,
       pending,

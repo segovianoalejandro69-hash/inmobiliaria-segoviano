@@ -22,6 +22,7 @@ const NAV: Array<{ href: string; label: string; icon: IconName; group: string }>
   { href: '/config/etiquetas', label: 'Etiquetas', icon: 'tag', group: 'Configuración' },
   { href: '/config/automatizaciones', label: 'Automatizaciones', icon: 'bolt', group: 'Configuración' },
   { href: '/config/integraciones', label: 'Integraciones', icon: 'settings', group: 'Configuración' },
+  { href: '/config/asistente', label: 'Asistente IA', icon: 'bot', group: 'Configuración' },
   { href: '/mercancia', label: 'Mercancía (módulo)', icon: 'archive', group: 'Recursos' },
   { href: '/ayuda', label: 'Ayuda', icon: 'help', group: 'Recursos' },
 ];
@@ -37,6 +38,7 @@ const TITLES: Record<string, { title: string; subtitle: string }> = {
   '/config/etiquetas': { title: 'Etiquetas', subtitle: 'Clasifica conversaciones y contactos' },
   '/config/automatizaciones': { title: 'Automatizaciones', subtitle: 'Reglas ejecutadas por el servidor' },
   '/config/integraciones': { title: 'Integraciones', subtitle: 'Estado real de Telegram, n8n y canales' },
+  '/config/asistente': { title: 'Asistente IA', subtitle: 'Instrucciones, tono y conocimiento del asistente' },
   '/mercancia': { title: 'Mercancía', subtitle: 'Módulo de inventario (datos locales, no CRM)' },
   '/ayuda': { title: 'Centro de ayuda', subtitle: 'Guías y respuestas rápidas' },
 };

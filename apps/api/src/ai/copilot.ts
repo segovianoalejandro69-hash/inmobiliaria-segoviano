@@ -35,6 +35,7 @@ export async function handoffToHuman(conversationId: string, reason: string) {
       status,
       assigneeId: null,
       priority: 'HIGH',
+      automationMode: 'HUMAN',
       labels: {
         connectOrCreate: {
           where: { name: 'requiere-humano' },

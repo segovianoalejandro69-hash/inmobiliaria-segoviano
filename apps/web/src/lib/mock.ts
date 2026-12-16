@@ -199,13 +199,15 @@ const messageFor = (id: string) => MOCK_MESSAGES_BY_CONVERSATION[id]?.[MOCK_MESS
 export const MOCK_CONVERSATIONS: ConversationDTO[] = [
   {
     id: 'conv1', contactId: 'c1', contact: MOCK_CONTACTS[0], channel: 'WEB', status: 'OPEN', priority: 'HIGH', automationMode: 'AUTOMATIC',
-    assigneeId: null, teamId: 't1', labels: ['Facturación', 'Urgente'], unreadCount: 2,
+    intent: 'SUPPORT',
+    assigneeId: null, teamId: 't1', labels: ['Facturación', 'Urgente', 'intent-soporte'], unreadCount: 2,
     lastMessage: messageFor('conv1'), lastActivityAt: ago(3), createdAt: ago(11),
     slaDueAt: ahead(22),
   },
   {
     id: 'conv2', contactId: 'c2', contact: MOCK_CONTACTS[1], channel: 'WHATSAPP', status: 'OPEN', priority: 'NORMAL', automationMode: 'AUTOMATIC',
-    assigneeId: 'u1', teamId: 't1', labels: ['Ventas'], unreadCount: 0,
+    intent: 'SALES',
+    assigneeId: 'u1', teamId: 't1', labels: ['Ventas', 'intent-ventas'], unreadCount: 0,
     lastMessage: messageFor('conv2'), lastActivityAt: ago(12), createdAt: ago(30),
     slaDueAt: ahead(48),
   },
@@ -228,7 +230,8 @@ export const MOCK_CONVERSATIONS: ConversationDTO[] = [
   },
   {
     id: 'conv6', contactId: 'c6', contact: MOCK_CONTACTS[5], channel: 'WEB', status: 'OPEN', priority: 'NORMAL', automationMode: 'AUTOMATIC',
-    assigneeId: null, teamId: null, labels: ['Onboarding'], unreadCount: 1,
+    intent: 'HUMAN_REQUEST',
+    assigneeId: null, teamId: null, labels: ['Onboarding', 'intent-humano', 'requiere-humano'], unreadCount: 1,
     lastMessage: messageFor('conv6'), lastActivityAt: ago(180), createdAt: ago(200),
     slaDueAt: ahead(60),
   },
@@ -320,6 +323,11 @@ export const MOCK_AUTOMATIONS: AutomationDTO[] = [
 
 export const MOCK_REPORT: ReportOverviewDTO = {
   total: 1284,
+  totalConversations: 1284,
+  resolvedByAi: 940,
+  transferredToHuman: 82,
+  pendingConversations: 29,
+  intentDistribution: { SALES: 512, SUPPORT: 388, COMPLAINT: 96, HUMAN_REQUEST: 64, OTHER: 84, unclassified: 140 },
   contactCount: 512,
   open: 37,
   pending: 12,

@@ -17,6 +17,8 @@ export type ConversationStatus = 'OPEN' | 'PENDING' | 'RESOLVED' | 'SNOOZED';
 export type Priority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
 export type SenderType = 'CONTACT' | 'AGENT' | 'BOT' | 'SYSTEM';
 export type AutomationMode = 'AUTOMATIC' | 'HUMAN';
+/** Intención clasificada por el backend (campo `intent`); puede venir null o ausente en versiones previas de la API. */
+export type ConversationIntent = 'SALES' | 'SUPPORT' | 'COMPLAINT' | 'HUMAN_REQUEST' | 'OTHER';
 
 export interface ContactDTO {
   id: string;
@@ -56,6 +58,8 @@ export interface ConversationDTO {
   status: ConversationStatus;
   priority: Priority;
   automationMode: AutomationMode;
+  /** Intención si la API la expone; si falta, la UI la deriva de las etiquetas `intent-*`. */
+  intent?: ConversationIntent | null;
   assigneeId?: string | null;
   teamId?: string | null;
   labels: string[];
@@ -164,8 +168,25 @@ export interface TeamDTO {
   conversationCount: number;
 }
 
+/** Distribución por intención de /reports/overview. `unclassified` agrupa lo no clasificado. */
+export interface IntentDistributionDTO {
+  SALES: number;
+  SUPPORT: number;
+  COMPLAINT: number;
+  HUMAN_REQUEST: number;
+  OTHER: number;
+  unclassified: number;
+}
+
 export interface ReportOverviewDTO {
   total: number;
+  /** Métricas CRM 3.0; opcionales para tolerar respuestas de APIs anteriores ('—' en UI si faltan). */
+  totalConversations?: number;
+  resolvedByAi?: number;
+  transferredToHuman?: number;
+  /** OPEN sin asignar o con unreadCount > 0 (≠ estado PENDING de `pending`). */
+  pendingConversations?: number;
+  intentDistribution?: IntentDistributionDTO;
   contactCount: number;
   open: number;
   pending: number;

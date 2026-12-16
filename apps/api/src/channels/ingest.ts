@@ -8,6 +8,7 @@ import { findExistingMessage, messageIdempotencyKey } from '../security/idempote
 import { toConversationDTO, toMessageDTO } from '../utils/dto';
 import { enqueueWebhookEvent } from '../jobs/outbox';
 import { notifyN8nMessageCreated } from '../jobs/n8n';
+import { classifyIntent, INTENT_LABELS, type IntentClassification } from '../ai/classifier';
 import type { InboundMessage } from './types';
 
 export interface IngestResult {
@@ -106,6 +107,13 @@ export async function ingestInbound(channel: Channel, inbound: InboundMessage): 
   }
 
   let message = await findExistingMessage(inbound.externalId, idempotencyKey);
+  // Idempotencia: si el mensaje ya existía (p. ej. reintento del proveedor con
+  // el mismo externalId/providerMessageId), NO se reclasifica ni se duplican
+  // etiquetas, logs, automatizaciones o notificaciones.
+  if (message) {
+    return { conversationId: message.conversationId, message, created: false };
+  }
+  let messageCreatedHere = false;
   if (!message) {
     try {
       message = await prisma.message.create({
@@ -121,15 +129,30 @@ export async function ingestInbound(channel: Channel, inbound: InboundMessage): 
           createdAt: inbound.sentAt ?? new Date(),
         },
       });
+      messageCreatedHere = true;
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         message = await findExistingMessage(inbound.externalId, idempotencyKey);
+        // Carrera con otro webhook: el mensaje ya existía; no reclasificar.
+        if (message) return { conversationId: message.conversationId, message, created: false };
       }
       if (!message) throw error;
     }
   }
 
-  const updated = await prisma.conversation.update({
+  // Clasificación de intención SOLO para mensajes nuevos (nunca en duplicados).
+  // classifyIntent no lanza: usa IA si está configurada y cae a palabras clave.
+  let classification: IntentClassification | null = null;
+  if (messageCreatedHere) {
+    try {
+      classification = await classifyIntent(inbound.body);
+    } catch (error) {
+      console.warn(`[ingest] clasificación omitida en mensaje ${message.id}:`, error instanceof Error ? error.message : error);
+      classification = null;
+    }
+  }
+
+  let updated = await prisma.conversation.update({
     where: { id: conversation.id },
     data: {
       lastActivityAt: inbound.sentAt ?? new Date(),
@@ -138,6 +161,64 @@ export async function ingestInbound(channel: Channel, inbound: InboundMessage): 
     },
     include: { contact: true, labels: true, messages: { orderBy: { createdAt: 'desc' }, take: 1 } },
   });
+
+  if (classification) {
+    const previousMode = updated.automationMode;
+    try {
+      const intentLabel = INTENT_LABELS[classification.intent];
+      const labelsToAdd = [
+        intentLabel,
+        ...(classification.intent === 'HUMAN_REQUEST' ? [{ name: 'requiere-humano', color: '#9E5060' }] : []),
+      ];
+      const switchToHuman = classification.intent === 'HUMAN_REQUEST' && previousMode !== 'HUMAN';
+      updated = await prisma.conversation.update({
+        where: { id: conversation.id },
+        data: {
+          intent: classification.intent,
+          ...(switchToHuman ? { automationMode: 'HUMAN' as const } : {}),
+          labels: {
+            connectOrCreate: labelsToAdd.map((label) => ({
+              where: { name: label.name },
+              create: { name: label.name, color: label.color },
+            })),
+          },
+        },
+        include: { contact: true, labels: true, messages: { orderBy: { createdAt: 'desc' }, take: 1 } },
+      });
+      if (switchToHuman) {
+        await prisma.auditLog.create({
+          data: {
+            action: 'AUTOMATION_MODE_CHANGED',
+            targetType: 'Conversation',
+            targetId: conversation.id,
+            metadata: {
+              previous: previousMode,
+              next: 'HUMAN',
+              source: 'classifier',
+              intent: classification.intent,
+              confidence: classification.confidence,
+              classificationSource: classification.source,
+              messageId: message.id,
+            } as Prisma.InputJsonValue,
+          },
+        });
+      }
+    } catch (error) {
+      // Si la persistencia falla (p. ej. migración aún no aplicada), el mensaje
+      // ya quedó guardado y el ingest NO debe romperse. El bloqueo HITL de abajo
+      // usa la clasificación en memoria igualmente.
+      console.warn(
+        `[ingest] intención no persistida en conversación ${conversation.id}:`,
+        error instanceof Error ? error.message : error,
+      );
+    }
+  }
+
+  // Modo efectivo para ESTE ingest: una petición de humano recién clasificada
+  // bloquea automatizaciones y n8n aunque la persistencia hubiera fallado.
+  const effectiveAutomationMode =
+    classification?.intent === 'HUMAN_REQUEST' || updated.automationMode === 'HUMAN' ? 'HUMAN' : updated.automationMode;
+
   const dto = toConversationDTO(updated);
   if (conversationCreated) emitInbox('conversation:new', dto);
   else emitInbox('conversation:updated', dto);
@@ -151,20 +232,27 @@ export async function ingestInbound(channel: Channel, inbound: InboundMessage): 
     body: inbound.body,
     labels: dto.labels,
   };
-  await runAutomations(conversationCreated ? 'CONVERSATION_CREATED' : 'MESSAGE_INBOUND', ctx);
+  // HITL (a): en HUMAN no corren automatizaciones internas. runAutomations
+  // además relee el modo desde BD en el servidor (doble comprobación).
+  if (effectiveAutomationMode !== 'HUMAN') {
+    await runAutomations(conversationCreated ? 'CONVERSATION_CREATED' : 'MESSAGE_INBOUND', ctx);
+  }
 
-  // Sólo mensajes ENTRANTES disparan el puente hacia n8n. Las respuestas de n8n
-  // se registran por /integrations/n8n/reply y nunca vuelven a entrar aquí,
-  // evitando ciclos infinitos.
-  await notifyN8nMessageCreated({
-    contactId: contact.id,
-    conversationId: conversation.id,
-    messageId: message.id,
-    channel,
-    automationMode: updated.automationMode,
-    content: inbound.body,
-    createdAt: message.createdAt,
-  });
+  // HITL (b): en HUMAN ni siquiera se NOTIFICA a n8n. Sólo mensajes ENTRANTES
+  // disparan el puente hacia n8n. Las respuestas de n8n se registran por
+  // /integrations/n8n/reply (que revalida HUMAN con 409) y nunca vuelven a
+  // entrar aquí, evitando ciclos infinitos.
+  if (effectiveAutomationMode !== 'HUMAN') {
+    await notifyN8nMessageCreated({
+      contactId: contact.id,
+      conversationId: conversation.id,
+      messageId: message.id,
+      channel,
+      automationMode: updated.automationMode,
+      content: inbound.body,
+      createdAt: message.createdAt,
+    });
+  }
 
   await enqueueWebhookEvent(
     channel,

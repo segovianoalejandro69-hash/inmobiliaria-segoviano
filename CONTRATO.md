@@ -38,6 +38,7 @@ Todos los subagentes DEBEN leer y respetar este archivo. Es la fuente de verdad 
 export type Role = 'ADMIN' | 'SUPERVISOR' | 'AGENT';
 export type Channel = 'WEB' | 'EMAIL' | 'WHATSAPP' | 'TELEGRAM' | 'INSTAGRAM' | 'MESSENGER' | 'VOICE' | 'API';
 export type ConversationStatus = 'OPEN' | 'PENDING' | 'RESOLVED' | 'SNOOZED';
+export type ConversationIntent = 'SALES' | 'SUPPORT' | 'COMPLAINT' | 'HUMAN_REQUEST' | 'OTHER';
 export type Priority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
 export type SenderType = 'CONTACT' | 'AGENT' | 'BOT' | 'SYSTEM';
 
@@ -55,6 +56,7 @@ export interface MessageDTO {
 export interface ConversationDTO {
   id: string; contactId: string; contact: ContactDTO; channel: Channel;
   status: ConversationStatus; priority: Priority;
+  automationMode: 'AUTOMATIC' | 'HUMAN'; intent: ConversationIntent | null;
   assigneeId?: string | null; teamId?: string | null;
   labels: string[]; unreadCount: number; lastMessage?: MessageDTO;
   lastActivityAt: string; createdAt: string; snoozedUntil?: string | null;
@@ -150,6 +152,7 @@ POST   /integrations/n8n/reply            -> HMAC X-Nexo-Signature o X-Nexo-Api-
 ```
 
 - `Conversation.automationMode` (`AUTOMATIC` / `HUMAN`) es obligatorio en el DTO. `HUMAN` bloquea reglas internas y respuestas de n8n; se comprueba en base de datos justo antes de responder.
+- `Conversation.intent` (`SALES` | `SUPPORT` | `COMPLAINT` | `HUMAN_REQUEST` | `OTHER` | `null`) clasifica el último mensaje entrante nuevo (IA free si está configurada, si no palabras clave), añade la etiqueta `intent-*` conservando las existentes y, si es `HUMAN_REQUEST`, añade `requiere-humano`, pasa a `HUMAN` y registra `AUTOMATION_MODE_CHANGED` en AuditLog (igual que los cambios manuales por PATCH o `POST /conversations/:id/automation-mode`). Mensajes duplicados no se reclasifican.
 - Contrato CRM → n8n: `message.created` con `contact_id`, `conversation_id`, `message_id`, `channel`, `direction:'incoming'`, `automation_mode`, `content`, `created_at` y `delivery_id`. Sólo mensajes entrantes lo disparan.
 - n8n → CRM devuelve `delivery_id` + `conversation_id` + `body`; el servidor valida idempotencia, evita ciclos y respeta modo humano (409 `AUTOMATION_MODE_HUMAN`).
 - Notas internas: modelo `Note`, nunca enviadas al contacto ni publicadas por webhook.

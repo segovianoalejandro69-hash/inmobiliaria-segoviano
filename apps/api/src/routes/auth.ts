@@ -1,8 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../db';
-import { hashPassword, requireAuth, setAuthCookie, signToken, clearAuthCookie, toUserDTO, verifyPassword } from '../security/auth';
-import { DomainError, UnauthorizedError } from '../domain/errors';
+import { hashPassword, requireAuth, setAuthCookie, signToken, clearAuthCookie, toUserDTO, tokenFromRequest, verifyPassword } from '../security/auth';
+import { DomainError, ForbiddenError, UnauthorizedError } from '../domain/errors';
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -23,6 +23,17 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post('/auth/register', async (request, reply) => {
+    // Registro cerrado por defecto: sólo un ADMIN autenticado puede crear usuarios.
+    // El registro público exige ALLOW_PUBLIC_REGISTRATION=true (no activarlo en producción).
+    const publicRegistration = ['true', '1'].includes((process.env.ALLOW_PUBLIC_REGISTRATION ?? '').trim().toLowerCase());
+    let isAdmin = false;
+    if (tokenFromRequest(request)) {
+      await requireAuth(request);
+      isAdmin = request.user?.role === 'ADMIN';
+    }
+    if (!isAdmin && !publicRegistration) {
+      throw new ForbiddenError('El registro público está desactivado: solo un administrador puede crear usuarios');
+    }
     const body = credentialsSchema.extend({ name: z.string().min(1).max(120).optional() }).parse(request.body);
     const email = body.email.toLowerCase();
     if (await prisma.user.findUnique({ where: { email } })) {

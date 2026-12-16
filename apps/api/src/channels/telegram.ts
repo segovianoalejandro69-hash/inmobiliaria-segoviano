@@ -42,9 +42,14 @@ export class TelegramAdapter implements ChannelAdapter {
     const fromId = firstIdentifier(chat.id, from.id);
     const body = firstString(message.text, message.caption);
     if (!fromId || !body) return [];
+    // message_id sólo es único dentro de cada chat: compuesto chatId:messageId
+    // para no colisionar en el externalId único global (y en la idempotencyKey
+    // que ingest deriva de él). El contacto sigue mapeándose por chatId (fromId).
+    const chatId = firstIdentifier(chat.id) || fromId;
+    const messageId = firstIdentifier(message.message_id);
     return [
       {
-        externalId: firstIdentifier(message.message_id) || `tg:${Date.now()}:${fromId}`,
+        externalId: messageId ? `${chatId}:${messageId}` : `tg:${Date.now()}:${fromId}`,
         conversationExternalId: fromId,
         contactExternalId: fromId,
         contact: {

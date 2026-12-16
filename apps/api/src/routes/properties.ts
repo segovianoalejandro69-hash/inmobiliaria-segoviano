@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import { DomainError, NotFoundError } from '../domain/errors';
-import { requireAuth } from '../security/auth';
+import { requireAuth, requireRole } from '../security/auth';
 import { toPropertyDTO } from '../utils/dto';
 
 const operations = ['SALE', 'RENT'] as const;
@@ -147,7 +147,7 @@ export async function propertyRoutes(app: FastifyInstance): Promise<void> {
     return toPropertyDTO(property);
   });
 
-  app.delete<{ Params: { id: string }; Querystring: { confirm?: string } }>('/properties/:id', async (request, reply) => {
+  app.delete<{ Params: { id: string }; Querystring: { confirm?: string } }>('/properties/:id', { preHandler: requireRole('ADMIN', 'SUPERVISOR') }, async (request, reply) => {
     if (request.query.confirm !== 'true' && request.query.confirm !== '1') {
       throw new DomainError('Confirma el borrado con ?confirm=true', 400, 'CONFIRMATION_REQUIRED');
     }

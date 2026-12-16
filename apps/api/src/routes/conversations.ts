@@ -140,6 +140,15 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       await enqueueWebhookEvent(conversation.channel, 'conversation.status_changed', { conversation: dto }, conversation.id);
     }
     if (body.automationMode && body.automationMode !== conversation.automationMode) {
+      await prisma.auditLog.create({
+        data: {
+          userId: request.user!.sub,
+          action: 'AUTOMATION_MODE_CHANGED',
+          targetType: 'Conversation',
+          targetId: conversation.id,
+          metadata: { previous: conversation.automationMode, next: body.automationMode, source: 'patch' } as Prisma.InputJsonValue,
+        },
+      });
       await enqueueWebhookEvent(
         conversation.channel,
         'conversation.automation_mode_changed',
@@ -162,14 +171,17 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
     const dto = toConversationDTO(updated);
     emitInbox('conversation:updated', dto);
     emitConversation('conversation:updated', conversation.id, dto);
-    await prisma.auditLog.create({
-      data: {
-        action: `AUTOMATION_MODE:${body.mode}`,
-        targetType: 'Conversation',
-        targetId: conversation.id,
-        metadata: { previous: conversation.automationMode } as Prisma.InputJsonValue,
-      },
-    });
+    if (body.mode !== conversation.automationMode) {
+      await prisma.auditLog.create({
+        data: {
+          userId: request.user!.sub,
+          action: 'AUTOMATION_MODE_CHANGED',
+          targetType: 'Conversation',
+          targetId: conversation.id,
+          metadata: { previous: conversation.automationMode, next: body.mode, source: 'endpoint' } as Prisma.InputJsonValue,
+        },
+      });
+    }
     await enqueueWebhookEvent(
       conversation.channel,
       'conversation.automation_mode_changed',

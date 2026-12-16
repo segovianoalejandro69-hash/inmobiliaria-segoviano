@@ -23,6 +23,9 @@ export type Priority = 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT';
 /** Control de automatización: HUMAN bloquea respuestas automáticas de n8n/IA. */
 export type AutomationMode = 'AUTOMATIC' | 'HUMAN';
 
+/** Intención clasificada del último mensaje entrante; null si aún no hay clasificación. */
+export type ConversationIntent = 'SALES' | 'SUPPORT' | 'COMPLAINT' | 'HUMAN_REQUEST' | 'OTHER';
+
 export type SenderType = 'CONTACT' | 'AGENT' | 'BOT' | 'SYSTEM';
 
 export type MessageDirection = 'INBOUND' | 'OUTBOUND';
@@ -67,6 +70,7 @@ export interface ConversationDTO {
   status: ConversationStatus;
   priority: Priority;
   automationMode: AutomationMode;
+  intent: ConversationIntent | null;
   assigneeId?: string | null;
   teamId?: string | null;
   labels: string[];

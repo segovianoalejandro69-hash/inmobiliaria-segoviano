@@ -38,6 +38,8 @@ import type {
 } from './types';
 import { CHANNEL_DEFINITIONS } from './integrations';
 
+export type { ConversationIntent, IntentDistributionDTO } from './types';
+
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
 export const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:3001';
 export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
@@ -568,6 +570,28 @@ export async function aiChat(
 
 export async function aiStatus(): Promise<{ provider: string; model: string; configured: boolean }> {
   return request('/ai/status');
+}
+
+/* ------------------------------------------------------------------ */
+/* Configuración del asistente (/config/asistente)                     */
+/* ------------------------------------------------------------------ */
+
+export interface AssistantConfig {
+  instructions: string;
+  personality: string;
+  knowledgeText: string;
+  /** Informativo y fijo: el modelo gratuito se configura solo en el servidor. */
+  modelFreeOnly: true;
+}
+
+export async function getAssistantConfig(): Promise<AssistantConfig> {
+  return request<AssistantConfig>('/assistant-config');
+}
+
+export async function saveAssistantConfig(
+  payload: Omit<AssistantConfig, 'modelFreeOnly'> & { modelFreeOnly?: true },
+): Promise<AssistantConfig> {
+  return request<AssistantConfig>('/assistant-config', { method: 'PUT', body: payload });
 }
 
 export async function getReport(): Promise<ReportOverviewDTO> {

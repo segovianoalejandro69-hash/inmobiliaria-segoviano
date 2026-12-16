@@ -5,6 +5,15 @@ import { requireAuth, requireRole } from '../security/auth';
 import { aiConfigured, completeChat } from '../ai/embeddings';
 import { answerWithRag, indexHelpArticles, searchKnowledge } from '../ai/rag';
 import { copilot, handoffToHuman } from '../ai/copilot';
+import { assistantSystemSuffix, readAssistantConfig } from './assistant-config';
+
+/** Mismos prompts por acción que ai/copilot.ts; solo se usan si hay config del asistente. */
+const COPILOT_PROMPTS: Record<'draft' | 'improve' | 'summarize' | 'translate', string> = {
+  draft: 'Redacta una respuesta profesional, empática y breve en español para el mensaje del cliente.',
+  improve: 'Mejora la redacción del texto siguiente: sé claro, cordial y conciso, sin cambiar el significado.',
+  summarize: 'Resume el texto en 3 viñetas en español.',
+  translate: 'Traduce el texto al español (si ya está en español, tradúcelo al inglés).',
+};
 
 export async function aiRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', requireAuth);
@@ -22,7 +31,12 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
         text: z.string().min(1).max(20_000),
       })
       .parse(request.body);
-    return copilot(body.action, body.text);
+    // Sin IA configurada, copilot() devuelve AI_UNAVAILABLE_MESSAGE (sin inventar).
+    if (!aiConfigured()) return copilot(body.action, body.text);
+    const suffix = assistantSystemSuffix(await readAssistantConfig());
+    if (!suffix) return copilot(body.action, body.text);
+    const content = await completeChat(`${COPILOT_PROMPTS[body.action]}${suffix}`, body.text);
+    return { content, provider: 'configured' as const };
   });
 
   /**
@@ -60,6 +74,7 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
       'Eres el asistente virtual interno de Inmobiliaria Segoviano (CRM para venta y alquiler de propiedades). ' +
       'Ayuda al equipo a atender clientes: sugiere mensajes, resume conversaciones, traduce y explica el uso del CRM. ' +
       'Responde en español, breve y útil. No inventes precios ni disponibilidad de propiedades concretas si no constan en el contexto.' +
+      assistantSystemSuffix(await readAssistantConfig()) +
       context;
     const transcript = [
       ...body.history.map((turn) => `${turn.role === 'user' ? 'Usuario' : 'Asistente'}: ${turn.content}`),

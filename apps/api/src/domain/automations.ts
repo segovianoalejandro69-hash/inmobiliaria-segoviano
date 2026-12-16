@@ -45,6 +45,16 @@ export async function runAutomations(trigger: AutomationTriggerName, ctx: Automa
   }
   const rules = await prisma.automationRule.findMany({ where: { enabled: true, trigger } });
   for (const rule of rules) {
+    // Relectura por regla: si un agente (o la clasificación HUMAN_REQUEST)
+    // pasa la conversación a HUMAN mientras corre el loop, se detiene todo.
+    const modeNow = await prisma.conversation.findUnique({
+      where: { id: ctx.conversationId },
+      select: { automationMode: true },
+    });
+    if (!modeNow || modeNow.automationMode === 'HUMAN') {
+      console.info(`[automations] detenidas en ${ctx.conversationId}: conversación en modo humano.`);
+      return;
+    }
     const conditions = (rule.conditions ?? {}) as Record<string, unknown>;
     if (!matches(conditions, ctx)) continue;
     const actions = (rule.actions ?? []) as Array<{ type?: string; value?: string }>;

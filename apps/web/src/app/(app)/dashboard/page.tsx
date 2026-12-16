@@ -46,6 +46,22 @@ export default function DashboardPage() {
     label: CHANNEL_LABEL[item.channel], value: item.count, secondary: item.resolved,
   }));
   const resolutionRate = report.total ? Math.round((report.resolved / report.total) * 100) : 0;
+  const totalConversations = report.totalConversations ?? report.total;
+  const intentRows = report.intentDistribution
+    ? [
+        { key: 'SALES', label: 'Ventas', count: report.intentDistribution.SALES, tone: 'primary' as const },
+        { key: 'SUPPORT', label: 'Soporte', count: report.intentDistribution.SUPPORT, tone: 'primary' as const },
+        { key: 'COMPLAINT', label: 'Quejas', count: report.intentDistribution.COMPLAINT, tone: 'warn' as const },
+        { key: 'HUMAN_REQUEST', label: 'Pide humano', count: report.intentDistribution.HUMAN_REQUEST, tone: 'accent' as const },
+        { key: 'OTHER', label: 'Otros', count: report.intentDistribution.OTHER, tone: 'primary' as const },
+        { key: 'unclassified', label: 'Sin clasificar', count: report.intentDistribution.unclassified, tone: 'primary' as const },
+      ]
+    : null;
+  const distributionTotal = intentRows?.reduce((sum, row) => sum + row.count, 0) ?? 0;
+  const classifiedTotal = intentRows
+    ? intentRows.filter((row) => row.key !== 'unclassified').reduce((sum, row) => sum + row.count, 0)
+    : 0;
+  const avgFirstResponse = totalConversations ? `${report.avgFirstResponseMins} min` : '—';
 
   return (
     <div className="h-full overflow-y-auto scroll-thin p-4 sm:p-6">
@@ -63,10 +79,80 @@ export default function DashboardPage() {
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi icon="users" label="Contactos" value={report.contactCount} detail={`${report.newLeads} nuevos en 7 días`} />
-        <Kpi icon="inbox" label="Conversaciones" value={report.total} detail={`${report.open} abiertas · ${report.pending} pendientes`} tone="info" />
+        <Kpi icon="inbox" label="Total de conversaciones" value={totalConversations} detail={`${report.open} abiertas · ${report.pending} en estado pendiente`} tone="info" />
+        <Kpi
+          icon="bot"
+          label="Resueltas por IA"
+          value={report.resolvedByAi ?? '—'}
+          detail={report.resolvedByAi === undefined
+            ? 'No disponible en esta versión de la API'
+            : report.resolved
+              ? `${Math.round((report.resolvedByAi / report.resolved) * 100)}% de las resueltas`
+              : 'Sin conversaciones resueltas todavía'}
+          tone="accent"
+        />
+        <Kpi
+          icon="user"
+          label="Transferidas a humanos"
+          value={report.transferredToHuman ?? '—'}
+          detail={report.transferredToHuman === undefined
+            ? 'No disponible en esta versión de la API'
+            : 'Etiqueta requiere-humano o registro AI_HANDOFF'}
+          tone="warn"
+        />
+        <Kpi
+          icon="flag"
+          label="Pendientes"
+          value={report.pendingConversations ?? '—'}
+          detail={report.pendingConversations === undefined
+            ? 'No disponible en esta versión de la API'
+            : 'Abiertas sin asignar o con mensajes sin leer'}
+          tone="warn"
+        />
         <Kpi icon="circleCheck" label="Resueltas" value={report.resolved} detail={`${resolutionRate}% del total`} tone="accent" />
         <Kpi icon="mail" label="Mensajes recibidos" value={report.messagesReceived} detail="Registrados en la base de datos" tone="warn" />
+        <Kpi
+          icon="clock"
+          label="1ª respuesta media"
+          value={avgFirstResponse}
+          detail={totalConversations ? 'Media real de primeras respuestas' : 'Sin datos suficientes todavía'}
+        />
       </div>
+
+      <Card className="mt-4 p-5">
+        <h3 className="text-sm font-bold text-ink">Distribución de intenciones</h3>
+        <p className="mb-4 text-[11px] text-muted">Conversaciones por intención clasificada (campo intent o etiquetas intent-*)</p>
+        {!intentRows ? (
+          <EmptyState
+            icon="chart"
+            title="Sin datos de intenciones"
+            description="La respuesta actual de /reports/overview no incluye la distribución de intenciones."
+          />
+        ) : classifiedTotal === 0 ? (
+          <EmptyState
+            icon="chart"
+            title="Sin datos suficientes todavía"
+            description={distributionTotal > 0
+              ? `Hay ${distributionTotal} conversaciones registradas, pero ninguna está clasificada todavía (${report.intentDistribution?.unclassified ?? 0} sin clasificar).`
+              : 'Aún no hay conversaciones registradas para clasificar.'}
+          />
+        ) : (
+          <div className="space-y-3">
+            {intentRows.map((row) => {
+              const pct = distributionTotal ? Math.round((row.count / distributionTotal) * 100) : 0;
+              return (
+                <div key={row.key}>
+                  <div className="mb-1 flex items-center justify-between text-[11px]">
+                    <span className="font-bold text-ink">{row.label}</span>
+                    <span className="text-muted">{row.count} · {pct}%</span>
+                  </div>
+                  <ProgressBar value={pct} tone={row.tone} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Card className="p-5">
@@ -95,11 +181,11 @@ export default function DashboardPage() {
           <div className="space-y-3">
             <div className="flex items-center justify-between rounded-lg bg-raised px-3 py-2.5">
               <span className="text-xs font-medium text-muted">Primera respuesta</span>
-              <span className="text-sm font-bold text-ink">{report.avgFirstResponseMins} min</span>
+              <span className="text-sm font-bold text-ink">{avgFirstResponse}</span>
             </div>
             <div className="flex items-center justify-between rounded-lg bg-raised px-3 py-2.5">
               <span className="text-xs font-medium text-muted">Resolución media</span>
-              <span className="text-sm font-bold text-ink">{report.avgResolutionMins} min</span>
+              <span className="text-sm font-bold text-ink">{totalConversations ? `${report.avgResolutionMins} min` : '—'}</span>
             </div>
             <div className="flex items-center justify-between rounded-lg bg-raised px-3 py-2.5">
               <span className="text-xs font-medium text-muted">CSAT</span>

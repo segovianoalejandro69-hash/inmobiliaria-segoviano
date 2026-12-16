@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../db';
 import { DomainError, NotFoundError } from '../domain/errors';
-import { requireAuth } from '../security/auth';
+import { requireAuth, requireRole } from '../security/auth';
 import { toContactDTO, toConversationDTO, toNoteDTO } from '../utils/dto';
 
 const contactInclude = { contact: true, labels: true, messages: { orderBy: { createdAt: 'desc' as const }, take: 1 } };
@@ -141,7 +141,7 @@ export async function contactRoutes(app: FastifyInstance): Promise<void> {
   });
 
   /** Borrado con confirmación explícita (query ?confirm=true). */
-  app.delete<{ Params: { id: string }; Querystring: { confirm?: string } }>('/contacts/:id', async (request, reply) => {
+  app.delete<{ Params: { id: string }; Querystring: { confirm?: string } }>('/contacts/:id', { preHandler: requireRole('ADMIN', 'SUPERVISOR') }, async (request, reply) => {
     if (request.query.confirm !== 'true' && request.query.confirm !== '1') {
       throw new DomainError('Confirma el borrado con ?confirm=true', 400, 'CONFIRMATION_REQUIRED');
     }
