@@ -161,7 +161,7 @@ export default function ApiKeysPage() {
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-muted">
           {preset === 'muse'
-            ? 'Muse (Admin acotado): puede leer conversaciones/contactos/propiedades/informes, responder a clientes (salvo en modo HUMAN), usar la IA y consultar integraciones. No puede crear claves, cambiar credenciales de canales ni borrar contactos/propiedades.'
+            ? 'Muse (Admin acotado): puede leer conversaciones/contactos/propiedades/informes, responder a clientes (salvo en modo HUMAN), usar la IA y consultar integraciones. Al conectarse, puede leer GET /agent/manifest para auto-configurar sus herramientas. No puede crear claves, cambiar credenciales de canales ni borrar contactos/propiedades.'
             : 'n8n: solo puede autenticarse en POST /integrations/n8n/reply (responder a un delivery real). No lee ni modifica el resto del CRM.'}
         </p>
         <div className="mt-4 flex justify-end">

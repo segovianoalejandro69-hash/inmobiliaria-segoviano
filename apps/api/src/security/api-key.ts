@@ -189,6 +189,7 @@ export function requiredScopesFor(method: string, rawUrl: string): string[] | 'D
   if (path === '/ai/handoff') return ['conversations:write'];
   if (path === '/ai/index') return 'DENY';
   if (path === '/integrations/telegram/status' || path === '/integrations/n8n/status') return ['integrations:read'];
+  if (path === '/agent/manifest') return ['integrations:read'];
   if (path === '/assistant-config') return ['assistant:read'];
   if (/^\/(labels|macros|automations|teams)(\/|$)/.test(path)) return isWrite ? ['catalogs:write'] : ['catalogs:read'];
   if (/^\/users(\/|$)/.test(path)) return 'DENY';
