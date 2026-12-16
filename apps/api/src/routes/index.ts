@@ -42,7 +42,6 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     assistantConfigRoutes,
     apiKeyRoutes,
     agentRoutes,
-    agentApiRoutes,
   ];
   await app.register(
     async (api) => {
@@ -52,4 +51,8 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     },
     { prefix: '/api/v1' },
   );
+
+  // API para agente externo: rutas bajo /api/agent/* (fuera de /api/v1), con su
+  // propio contexto encapsulado y autenticación por AGENT_API_KEY (no JWT).
+  await app.register(agentApiRoutes, { prefix: '/api/agent' });
 }

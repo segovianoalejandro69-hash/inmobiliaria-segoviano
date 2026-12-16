@@ -140,6 +140,9 @@ const messageSchema = z
   })
   .strict();
 
+/** Rutas RELATIVAS: este módulo se registra con prefijo /api/agent (ver routes/index.ts). */
+const P = '';
+
 export async function agentApiRoutes(app: FastifyInstance): Promise<void> {
   // Auth de TODA la API de agente antes de cualquier ruta.
   app.addHook('preHandler', async (request, reply) => {
@@ -151,9 +154,9 @@ export async function agentApiRoutes(app: FastifyInstance): Promise<void> {
     }
   });
 
-  app.get('/health', async () => ({ ok: true }));
+  app.get(`${P}/health`, async () => ({ ok: true }));
 
-  app.get('/summary', async () => {
+  app.get(`${P}/summary`, async () => {
     const now = new Date();
     const [clients, unanswered, overdue, openConversations] = await Promise.all([
       prisma.contact.findMany({ select: { attributes: true } }),
@@ -185,7 +188,7 @@ export async function agentApiRoutes(app: FastifyInstance): Promise<void> {
     };
   });
 
-  app.get('/clients', async (request) => {
+  app.get(`${P}/clients`, async (request) => {
     const query = z
       .object({ search: z.string().max(200).optional(), limit: limitSchema })
       .parse(request.query);
@@ -207,7 +210,7 @@ export async function agentApiRoutes(app: FastifyInstance): Promise<void> {
     return { items: rows.map(clientView), total: rows.length, limit: query.limit };
   });
 
-  app.get<{ Params: { id: string } }>('/clients/:id', async (request) => {
+  app.get<{ Params: { id: string } }>(`${P}/clients/:id`, async (request) => {
     const contact = await prisma.contact.findUnique({
       where: { id: request.params.id },
       include: {
@@ -228,7 +231,7 @@ export async function agentApiRoutes(app: FastifyInstance): Promise<void> {
     };
   });
 
-  app.post('/clients', async (request, reply) => {
+  app.post(`${P}/clients`, async (request, reply) => {
     const body = clientCreateSchema.parse(request.body);
     const attributes: Record<string, unknown> = {
       ...(body.attributes ?? {}),
@@ -258,7 +261,7 @@ export async function agentApiRoutes(app: FastifyInstance): Promise<void> {
     return clientView(contact);
   });
 
-  app.patch<{ Params: { id: string } }>('/clients/:id', async (request) => {
+  app.patch<{ Params: { id: string } }>(`${P}/clients/:id`, async (request) => {
     const body = clientPatchSchema.parse(request.body);
     const existing = await prisma.contact.findUnique({ where: { id: request.params.id } });
     if (!existing) throw new NotFoundError('Cliente', request.params.id);
@@ -296,7 +299,7 @@ export async function agentApiRoutes(app: FastifyInstance): Promise<void> {
     return clientView(contact);
   });
 
-  app.get('/conversations', async (request) => {
+  app.get(`${P}/conversations`, async (request) => {
     const query = z
       .object({ clientId: z.string().max(100).optional(), limit: limitSchema })
       .parse(request.query);
@@ -310,7 +313,7 @@ export async function agentApiRoutes(app: FastifyInstance): Promise<void> {
     return { items: rows.map(toConversationDTO), total: rows.length, limit: query.limit };
   });
 
-  app.post<{ Params: { id: string } }>('/conversations/:id/messages', async (request, reply) => {
+  app.post<{ Params: { id: string } }>(`${P}/conversations/:id/messages`, async (request, reply) => {
     const body = messageSchema.parse(request.body);
     const conversation = await prisma.conversation.findUnique({
       where: { id: request.params.id },
@@ -376,7 +379,7 @@ export async function agentApiRoutes(app: FastifyInstance): Promise<void> {
     return { type: 'message' as const, message: toMessageDTO(message), delivery };
   });
 
-  app.get('/properties', async (request) => {
+  app.get(`${P}/properties`, async (request) => {
     const query = z
       .object({ search: z.string().max(200).optional(), limit: limitSchema })
       .parse(request.query);
