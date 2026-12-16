@@ -16,6 +16,7 @@ import { propertyRoutes } from './properties';
 import { assistantConfigRoutes } from './assistant-config';
 import { apiKeyRoutes } from './api-keys';
 import { agentRoutes } from './agent';
+import { agentApiRoutes } from './agent-api';
 
 /**
  * Todas las rutas bajo /api/v1, según CONTRATO.md.
@@ -41,6 +42,7 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
     assistantConfigRoutes,
     apiKeyRoutes,
     agentRoutes,
+    agentApiRoutes,
   ];
   await app.register(
     async (api) => {

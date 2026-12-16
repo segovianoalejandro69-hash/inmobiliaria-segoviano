@@ -55,6 +55,11 @@ const schema = z.object({
   N8N_WEBHOOK_URL: optionalString,
   N8N_WEBHOOK_SECRET: optionalString,
 
+  // API para agente externo (/api/agent/*): clave estática de servidor comparada
+  // con Authorization: Bearer <clave>. Vacía = toda la API de agente responde 401.
+  // Nunca se expone al navegador (no es NEXT_PUBLIC_*).
+  AGENT_API_KEY: optionalString,
+
   EMAIL_IMAP_HOST: z.string().default('imap.gmail.com'),
   EMAIL_IMAP_PORT: z.coerce.number().int().default(993),
   EMAIL_IMAP_USER: optionalString,
