@@ -26,6 +26,12 @@ export type AutomationMode = 'AUTOMATIC' | 'HUMAN';
 /** Intención clasificada del último mensaje entrante; null si aún no hay clasificación. */
 export type ConversationIntent = 'SALES' | 'SUPPORT' | 'COMPLAINT' | 'HUMAN_REQUEST' | 'OTHER';
 
+/** Segmentación IA: tipo de cliente detectado en el último mensaje. */
+export type LeadType = 'BUYER' | 'RENTER' | 'SELLER' | 'OTHER';
+
+/** Segmentación IA: urgencia detectada en el último mensaje. */
+export type Urgency = 'HIGH' | 'MEDIUM' | 'LOW';
+
 export type SenderType = 'CONTACT' | 'AGENT' | 'BOT' | 'SYSTEM';
 
 export type MessageDirection = 'INBOUND' | 'OUTBOUND';
@@ -71,6 +77,10 @@ export interface ConversationDTO {
   priority: Priority;
   automationMode: AutomationMode;
   intent: ConversationIntent | null;
+  leadType: LeadType | null;
+  urgency: Urgency | null;
+  wantsVisit: boolean;
+  aiSummary: string | null;
   assigneeId?: string | null;
   teamId?: string | null;
   labels: string[];

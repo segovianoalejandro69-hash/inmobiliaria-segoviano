@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Icon, type IconName } from '@/components/icons';
-import { ConversationList, type IntentFilter } from '@/components/inbox/ConversationList';
+import { ConversationList, type IntentFilter, type SegmentFilter } from '@/components/inbox/ConversationList';
 import { Thread } from '@/components/inbox/Thread';
 import { ContactPanel } from '@/components/inbox/ContactPanel';
 import { getReport } from '@/lib/api';
@@ -47,6 +47,7 @@ export default function InboxPage() {
   const [intentFilter, setIntentFilter] = useState<IntentFilter>('ALL');
   const [labelFilter, setLabelFilter] = useState('ALL');
   const [followUpOnly, setFollowUpOnly] = useState(false);
+  const [segmentFilter, setSegmentFilter] = useState<SegmentFilter>('ALL');
   const [showContact, setShowContact] = useState(true);
   const [mobileView, setMobileView] = useState<'list' | 'thread'>('list');
 
@@ -94,12 +95,14 @@ export default function InboxPage() {
             intentFilter={intentFilter}
             labelFilter={labelFilter}
             followUpOnly={followUpOnly}
+            segmentFilter={segmentFilter}
             onFilter={setFilter}
             onSearch={setSearch}
             onChannel={setChannelFilter}
             onIntent={setIntentFilter}
             onLabel={setLabelFilter}
             onFollowUp={setFollowUpOnly}
+            onSegment={setSegmentFilter}
             onSelect={(id) => { selectConversation(id); setMobileView('thread'); }}
           />
         </div>

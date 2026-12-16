@@ -38,7 +38,7 @@ import type {
 } from './types';
 import { CHANNEL_DEFINITIONS } from './integrations';
 
-export type { ConversationIntent, IntentDistributionDTO } from './types';
+export type { ConversationIntent, IntentDistributionDTO, LeadType, SegmentsDTO, Urgency } from './types';
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api/v1';
 export const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:3001';

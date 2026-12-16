@@ -5,6 +5,7 @@ import type {
   ContactDTO,
   ConversationDTO,
   ConversationIntent,
+  LeadType,
   MessageContentType,
   MessageDTO,
   NoteDTO,
@@ -12,6 +13,7 @@ import type {
   PropertyOperation,
   PropertyStatus,
   SenderType,
+  Urgency,
 } from '@nexo/shared';
 
 function iso(date: Date | null | undefined): string | undefined {
@@ -106,6 +108,10 @@ export function toConversationDTO(conversation: ConversationWithRelations): Conv
     priority: conversation.priority,
     automationMode: conversation.automationMode as AutomationMode,
     intent: (conversation.intent ?? null) as ConversationIntent | null,
+    leadType: (conversation.leadType ?? null) as LeadType | null,
+    urgency: (conversation.urgency ?? null) as Urgency | null,
+    wantsVisit: Boolean(conversation.wantsVisit),
+    aiSummary: conversation.aiSummary ?? null,
     assigneeId: conversation.assigneeId,
     teamId: conversation.teamId,
     labels: conversation.labels.map((label) => label.name),

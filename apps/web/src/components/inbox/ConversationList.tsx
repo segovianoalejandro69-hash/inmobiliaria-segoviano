@@ -5,11 +5,14 @@ import { Icon } from '@/components/icons';
 import { Avatar, EmptyState } from '@/components/ui';
 import { ALL_CHANNELS } from '@/lib/integrations';
 import { CHANNEL_BADGE, CHANNEL_LABEL, cx, PRIORITY_BADGE, PRIORITY_LABEL, relativeTime, STATUS_DOT, STATUS_LABEL } from '@/lib/utils';
-import type { Channel, ConversationDTO, ConversationIntent, LabelDTO } from '@/lib/types';
+import type { Channel, ConversationDTO, ConversationIntent, LabelDTO, LeadType, Urgency } from '@/lib/types';
 import type { InboxFilter } from '@/lib/store';
 
 /** Filtro por intención: valor de `Conversation.intent`, etiqueta `intent-*` o sin clasificar. */
 export type IntentFilter = ConversationIntent | 'UNCLASSIFIED' | 'ALL';
+
+/** Segmento IA del backend (leadType/urgency/wantsVisit o etiquetas de segmento). */
+export type SegmentFilter = 'ALL' | 'HOT' | 'BUYER' | 'RENTER' | 'SELLER' | 'VISIT' | 'FOLLOWUP_AI';
 
 interface Props {
   conversations: ConversationDTO[];
@@ -23,12 +26,14 @@ interface Props {
   intentFilter?: IntentFilter;
   labelFilter?: string;
   followUpOnly?: boolean;
+  segmentFilter?: SegmentFilter;
   onFilter: (filter: InboxFilter) => void;
   onSearch: (value: string) => void;
   onChannel: (channel: Channel | 'ALL') => void;
   onIntent?: (value: IntentFilter) => void;
   onLabel?: (value: string) => void;
   onFollowUp?: (value: boolean) => void;
+  onSegment?: (value: SegmentFilter) => void;
   onSelect: (id: string) => void;
 }
 
@@ -68,6 +73,53 @@ export function resolveConversationIntent(
     if (label && conversation.labels.includes(label)) return key;
   }
   return 'UNCLASSIFIED';
+}
+
+const LEAD_FROM_LABEL: Record<string, LeadType> = {
+  'seg-comprador': 'BUYER',
+  'seg-inquilino': 'RENTER',
+  'seg-vendedor': 'SELLER',
+};
+
+/** Tipo de cliente IA efectivo: campo `leadType` o etiquetas seg-*. */
+export function resolveLeadType(conversation: Pick<ConversationDTO, 'labels'> & { leadType?: LeadType | null }): LeadType | null {
+  const direct = (conversation as { leadType?: unknown }).leadType;
+  if (direct === 'BUYER' || direct === 'RENTER' || direct === 'SELLER' || direct === 'OTHER') return direct;
+  for (const label of conversation.labels) if (label in LEAD_FROM_LABEL) return LEAD_FROM_LABEL[label];
+  return null;
+}
+
+/** Urgencia IA efectiva: campo `urgency` o etiquetas urgencia-*. */
+export function resolveUrgency(conversation: Pick<ConversationDTO, 'labels'> & { urgency?: Urgency | null }): Urgency | null {
+  const direct = (conversation as { urgency?: unknown }).urgency;
+  if (direct === 'HIGH' || direct === 'MEDIUM' || direct === 'LOW') return direct;
+  if (conversation.labels.includes('urgencia-alta')) return 'HIGH';
+  if (conversation.labels.includes('urgencia-media')) return 'MEDIUM';
+  return null;
+}
+
+/** ¿Quiere visita? Campo `wantsVisit` o etiqueta seg-visita. */
+export function resolveWantsVisit(conversation: Pick<ConversationDTO, 'labels'> & { wantsVisit?: boolean }): boolean {
+  return Boolean((conversation as { wantsVisit?: unknown }).wantsVisit) || conversation.labels.includes('seg-visita');
+}
+
+/** Pertenencia a un segmento IA (misma definición que el informe del backend). */
+export function matchesSegment(
+  conversation: ConversationDTO,
+  segment: SegmentFilter,
+): boolean {
+  if (segment === 'ALL') return true;
+  const intent = resolveConversationIntent(conversation);
+  const leadType = resolveLeadType(conversation);
+  const urgency = resolveUrgency(conversation);
+  switch (segment) {
+    case 'HOT': return intent === 'SALES' && urgency === 'HIGH';
+    case 'BUYER': return leadType === 'BUYER';
+    case 'RENTER': return leadType === 'RENTER';
+    case 'SELLER': return leadType === 'SELLER';
+    case 'VISIT': return resolveWantsVisit(conversation);
+    case 'FOLLOWUP_AI': return conversation.status === 'OPEN' && intent !== 'OTHER' && intent !== 'UNCLASSIFIED' && (urgency === 'HIGH' || urgency === 'MEDIUM') && !conversation.assigneeId;
+  }
 }
 
 /** Pendientes de seguimiento: OPEN sin asignar o con mensajes sin leer (misma definición que /reports/overview). */
@@ -114,8 +166,8 @@ const FILTERS: Array<{ id: InboxFilter; label: string }> = [
 
 export function ConversationList({
   conversations, labels, currentUserId, selectedId, filter, search, channelFilter,
-  intentFilter = 'ALL', labelFilter = 'ALL', followUpOnly = false,
-  onFilter, onSearch, onChannel, onIntent, onLabel, onFollowUp, onSelect,
+  intentFilter = 'ALL', labelFilter = 'ALL', followUpOnly = false, segmentFilter = 'ALL',
+  onFilter, onSearch, onChannel, onIntent, onLabel, onFollowUp, onSegment, onSelect,
 }: Props) {
   const labelOptions = useMemo(() => {
     const names = new Set<string>(labels.map((label) => label.name));
@@ -134,6 +186,7 @@ export function ConversationList({
         if (filter === 'mine' && !(conversation.assigneeId === currentUserId && conversation.status !== 'RESOLVED')) return false;
         if (channelFilter !== 'ALL' && conversation.channel !== channelFilter) return false;
         if (followUpOnly && !isPendingFollowUp(conversation)) return false;
+        if (!matchesSegment(conversation, segmentFilter)) return false;
         if (intentFilter !== 'ALL' && resolveConversationIntent(conversation) !== intentFilter) return false;
         if (effectiveLabelFilter !== 'ALL' && !conversation.labels.includes(effectiveLabelFilter)) return false;
         if (!term) return true;
@@ -149,7 +202,7 @@ export function ConversationList({
           .some((value) => String(value).toLowerCase().includes(term));
       })
       .sort((a, b) => new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime());
-  }, [conversations, filter, search, channelFilter, currentUserId, followUpOnly, intentFilter, effectiveLabelFilter]);
+  }, [conversations, filter, search, channelFilter, currentUserId, followUpOnly, intentFilter, effectiveLabelFilter, segmentFilter]);
 
   const counts = useMemo(() => ({
     unattended: conversations.filter((item) => item.status === 'OPEN' && !item.assigneeId).length,
@@ -206,6 +259,17 @@ export function ConversationList({
               <option value="UNCLASSIFIED">Sin clasificar</option>
             </FilterSelect>
           )}
+          {onSegment && (
+            <FilterSelect value={segmentFilter} onChange={(value) => onSegment(value as SegmentFilter)} ariaLabel="Filtrar por segmento IA">
+              <option value="ALL">Todos los segmentos IA</option>
+              <option value="HOT">Leads calientes</option>
+              <option value="BUYER">Compradores</option>
+              <option value="RENTER">Inquilinos</option>
+              <option value="SELLER">Vendedores</option>
+              <option value="VISIT">Quieren visita</option>
+              <option value="FOLLOWUP_AI">Seguimiento prioritario IA</option>
+            </FilterSelect>
+          )}
           {onLabel && (
             <FilterSelect value={effectiveLabelFilter} onChange={onLabel} ariaLabel="Filtrar por etiqueta">
               <option value="ALL">Todas las etiquetas</option>
@@ -239,7 +303,11 @@ export function ConversationList({
             const active = conversation.id === selectedId;
             const snippet = conversation.lastMessage?.body ?? 'Sin mensajes todavía';
             const intent = resolveConversationIntent(conversation);
-            const visibleLabels = conversation.labels.filter((label) => !(label in INTENT_FROM_LABEL));
+            const urgencyAi = resolveUrgency(conversation);
+            const wantsVisitAi = resolveWantsVisit(conversation);
+            const visibleLabels = conversation.labels.filter(
+              (label) => !(label in INTENT_FROM_LABEL) && !(label in LEAD_FROM_LABEL) && label !== 'seg-visita' && !label.startsWith('urgencia-'),
+            );
             return (
               <button
                 key={conversation.id}
@@ -273,6 +341,16 @@ export function ConversationList({
                       {intent !== 'UNCLASSIFIED' && (
                         <span className={cx('rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ring-1', INTENT_BADGE[intent])}>
                           {INTENT_LABEL[intent]}
+                        </span>
+                      )}
+                      {urgencyAi === 'HIGH' && (
+                        <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent ring-1 ring-accent/20">
+                          Urgente IA
+                        </span>
+                      )}
+                      {wantsVisitAi && (
+                        <span className="rounded bg-primary-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-primary ring-1 ring-primary/15">
+                          Quiere visita
                         </span>
                       )}
                     </div>

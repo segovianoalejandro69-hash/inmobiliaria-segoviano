@@ -162,6 +162,14 @@ model Conversation {
   automationMode  AutomationMode      @default(AUTOMATIC)
   /// Intención del último mensaje entrante clasificado; null si aún no clasificada.
   intent          ConversationIntent?
+  /// Segmentación IA del último mensaje: tipo de cliente (BUYER/RENTER/SELLER/OTHER), null si no clasificado.
+  leadType        String?
+  /// Urgencia IA del último mensaje (HIGH/MEDIUM/LOW).
+  urgency         String?
+  /// El cliente quiere visitar una propiedad (IA del último mensaje).
+  wantsVisit      Boolean             @default(false)
+  /// Resumen corto generado por IA de lo que necesita el cliente en el último mensaje.
+  aiSummary       String?
   assigneeId      String?
   assignee        User?               @relation("ConversationAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
   teamId          String?
@@ -182,6 +190,7 @@ model Conversation {
   @@index([status, lastActivityAt])
   @@index([automationMode])
   @@index([intent])
+  @@index([leadType, urgency])
   @@index([channel, status])
   @@index([assigneeId])
   @@index([teamId])

@@ -62,6 +62,16 @@ export default function DashboardPage() {
     ? intentRows.filter((row) => row.key !== 'unclassified').reduce((sum, row) => sum + row.count, 0)
     : 0;
   const avgFirstResponse = totalConversations ? `${report.avgFirstResponseMins} min` : '—';
+  const segmentRows = report.segments
+    ? [
+        { label: 'Leads calientes', detail: 'Ventas con urgencia alta (IA)', value: report.segments.hotLeads },
+        { label: 'Compradores', detail: 'Segmento comprador (IA)', value: report.segments.buyers },
+        { label: 'Inquilinos', detail: 'Segmento inquilino (IA)', value: report.segments.renters },
+        { label: 'Vendedores', detail: 'Segmento vendedor (IA)', value: report.segments.sellers },
+        { label: 'Quieren visita', detail: 'Pidieron ver una propiedad (IA)', value: report.segments.visits },
+        { label: 'Seguimiento prioritario', detail: 'Urgencia sin asignar (IA)', value: report.segments.followUpAi },
+      ]
+    : null;
 
   return (
     <div className="h-full overflow-y-auto scroll-thin p-4 sm:p-6">
@@ -150,6 +160,20 @@ export default function DashboardPage() {
                 </div>
               );
             })}
+          </div>
+        )}
+      </Card>
+
+      <Card className="mt-4 p-5">
+        <h3 className="text-sm font-bold text-ink">Segmentación IA</h3>
+        <p className="mb-4 text-[11px] text-muted">Segmentos automáticos del backend sobre conversaciones abiertas (tipo de cliente, urgencia y visita)</p>
+        {!segmentRows ? (
+          <p className="text-xs text-muted">No disponible en esta versión de la API.</p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {segmentRows.map((row) => (
+              <Kpi key={row.label} icon="flag" label={row.label} value={row.value} detail={row.detail} tone="accent" />
+            ))}
           </div>
         )}
       </Card>

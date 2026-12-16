@@ -6,6 +6,7 @@ import { aiConfigured, completeChat } from '../ai/embeddings';
 import { answerWithRag, indexHelpArticles, searchKnowledge } from '../ai/rag';
 import { copilot, handoffToHuman } from '../ai/copilot';
 import { assistantSystemSuffix, readAssistantConfig } from './assistant-config';
+import { segmentContextLine } from './reports';
 
 /** Mismos prompts por acción que ai/copilot.ts; solo se usan si hay config del asistente. */
 const COPILOT_PROMPTS: Record<'draft' | 'improve' | 'summarize' | 'translate', string> = {
@@ -75,6 +76,7 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
       'Ayuda al equipo a atender clientes: sugiere mensajes, resume conversaciones, traduce y explica el uso del CRM. ' +
       'Responde en español, breve y útil. No inventes precios ni disponibilidad de propiedades concretas si no constan en el contexto.' +
       assistantSystemSuffix(await readAssistantConfig()) +
+      (await segmentContextLine()) +
       context;
     const transcript = [
       ...body.history.map((turn) => `${turn.role === 'user' ? 'Usuario' : 'Asistente'}: ${turn.content}`),

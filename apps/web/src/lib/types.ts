@@ -19,6 +19,9 @@ export type SenderType = 'CONTACT' | 'AGENT' | 'BOT' | 'SYSTEM';
 export type AutomationMode = 'AUTOMATIC' | 'HUMAN';
 /** Intención clasificada por el backend (campo `intent`); puede venir null o ausente en versiones previas de la API. */
 export type ConversationIntent = 'SALES' | 'SUPPORT' | 'COMPLAINT' | 'HUMAN_REQUEST' | 'OTHER';
+/** Segmentación IA del backend: tipo de cliente y urgencia del último mensaje. */
+export type LeadType = 'BUYER' | 'RENTER' | 'SELLER' | 'OTHER';
+export type Urgency = 'HIGH' | 'MEDIUM' | 'LOW';
 
 export interface ContactDTO {
   id: string;
@@ -60,6 +63,11 @@ export interface ConversationDTO {
   automationMode: AutomationMode;
   /** Intención si la API la expone; si falta, la UI la deriva de las etiquetas `intent-*`. */
   intent?: ConversationIntent | null;
+  /** Segmentación IA (backend); opcionales para tolerar APIs anteriores. */
+  leadType?: LeadType | null;
+  urgency?: Urgency | null;
+  wantsVisit?: boolean;
+  aiSummary?: string | null;
   assigneeId?: string | null;
   teamId?: string | null;
   labels: string[];
@@ -178,6 +186,18 @@ export interface IntentDistributionDTO {
   unclassified: number;
 }
 
+/** Segmentos IA del backend (/reports/overview): conteos sobre conversaciones OPEN. */
+export interface SegmentsDTO {
+  hotLeads: number;
+  buyers: number;
+  renters: number;
+  sellers: number;
+  visits: number;
+  followUpAi: number;
+  humanNeeded: number;
+  complaintsOpen: number;
+}
+
 export interface ReportOverviewDTO {
   total: number;
   /** Métricas CRM 3.0; opcionales para tolerar respuestas de APIs anteriores ('—' en UI si faltan). */
@@ -187,6 +207,8 @@ export interface ReportOverviewDTO {
   /** OPEN sin asignar o con unreadCount > 0 (≠ estado PENDING de `pending`). */
   pendingConversations?: number;
   intentDistribution?: IntentDistributionDTO;
+  /** Segmentos calculados en el backend (IA) sobre conversaciones OPEN. */
+  segments?: SegmentsDTO;
   contactCount: number;
   open: number;
   pending: number;

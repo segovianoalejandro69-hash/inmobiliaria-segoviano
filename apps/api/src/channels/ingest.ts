@@ -8,7 +8,7 @@ import { findExistingMessage, messageIdempotencyKey } from '../security/idempote
 import { toConversationDTO, toMessageDTO } from '../utils/dto';
 import { enqueueWebhookEvent } from '../jobs/outbox';
 import { notifyN8nMessageCreated } from '../jobs/n8n';
-import { classifyIntent, INTENT_LABELS, type IntentClassification } from '../ai/classifier';
+import { classifyIntent, INTENT_LABELS, segmentLabelsFor, type IntentClassification } from '../ai/classifier';
 import type { InboundMessage } from './types';
 
 export interface IngestResult {
@@ -168,6 +168,7 @@ export async function ingestInbound(channel: Channel, inbound: InboundMessage): 
       const intentLabel = INTENT_LABELS[classification.intent];
       const labelsToAdd = [
         intentLabel,
+        ...segmentLabelsFor(classification),
         ...(classification.intent === 'HUMAN_REQUEST' ? [{ name: 'requiere-humano', color: '#9E5060' }] : []),
       ];
       const switchToHuman = classification.intent === 'HUMAN_REQUEST' && previousMode !== 'HUMAN';
@@ -175,6 +176,10 @@ export async function ingestInbound(channel: Channel, inbound: InboundMessage): 
         where: { id: conversation.id },
         data: {
           intent: classification.intent,
+          leadType: classification.leadType,
+          urgency: classification.urgency,
+          wantsVisit: classification.wantsVisit,
+          aiSummary: classification.summary,
           ...(switchToHuman ? { automationMode: 'HUMAN' as const } : {}),
           labels: {
             connectOrCreate: labelsToAdd.map((label) => ({
@@ -198,6 +203,9 @@ export async function ingestInbound(channel: Channel, inbound: InboundMessage): 
               intent: classification.intent,
               confidence: classification.confidence,
               classificationSource: classification.source,
+              leadType: classification.leadType,
+              urgency: classification.urgency,
+              wantsVisit: classification.wantsVisit,
               messageId: message.id,
             } as Prisma.InputJsonValue,
           },

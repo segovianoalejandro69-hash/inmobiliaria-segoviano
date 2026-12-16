@@ -39,6 +39,83 @@ function resolveIntentKey(row: Record<string, unknown>, labelNames: string[]): I
   return 'unclassified';
 }
 
+/** Fila mínima para segmentar (campos IA opcionales: tolera filas previas a la migración 0005). */
+export interface SegmentRow {
+  status?: unknown;
+  intent?: unknown;
+  leadType?: unknown;
+  urgency?: unknown;
+  wantsVisit?: unknown;
+  assigneeId?: unknown;
+  labels: Array<{ name: string }>;
+}
+
+export interface SegmentCounts {
+  hotLeads: number;
+  buyers: number;
+  renters: number;
+  sellers: number;
+  visits: number;
+  followUpAi: number;
+  humanNeeded: number;
+  complaintsOpen: number;
+}
+
+const SEGMENT_LEAD_LABELS: Record<string, string> = {
+  BUYER: 'seg-comprador',
+  RENTER: 'seg-inquilino',
+  SELLER: 'seg-vendedor',
+};
+
+/**
+ * Segmentación automática (backend) sobre conversaciones OPEN, desde los
+ * campos IA (intent/leadType/urgency/wantsVisit) con respaldo en etiquetas
+ * de segmento y urgencia para filas anteriores a la migración 0005.
+ */
+export function computeSegments(rows: SegmentRow[]): SegmentCounts {
+  const counts: SegmentCounts = {
+    hotLeads: 0, buyers: 0, renters: 0, sellers: 0, visits: 0, followUpAi: 0, humanNeeded: 0, complaintsOpen: 0,
+  };
+  for (const row of rows) {
+    if (row.status !== 'OPEN') continue;
+    const labelNames = row.labels.map((label) => label.name);
+    const intent = resolveIntentKey(row as unknown as Record<string, unknown>, labelNames);
+    const leadType = typeof row.leadType === 'string' ? row.leadType : null;
+    const urgency = typeof row.urgency === 'string' ? row.urgency : null;
+    const isHigh = urgency === 'HIGH' || labelNames.includes('urgencia-alta');
+    const isMedium = urgency === 'MEDIUM' || labelNames.includes('urgencia-media');
+    if (intent === 'SALES' && isHigh) counts.hotLeads += 1;
+    if (leadType === 'BUYER' || labelNames.includes(SEGMENT_LEAD_LABELS.BUYER)) counts.buyers += 1;
+    if (leadType === 'RENTER' || labelNames.includes(SEGMENT_LEAD_LABELS.RENTER)) counts.renters += 1;
+    if (leadType === 'SELLER' || labelNames.includes(SEGMENT_LEAD_LABELS.SELLER)) counts.sellers += 1;
+    if (row.wantsVisit === true || labelNames.includes('seg-visita')) counts.visits += 1;
+    if ((isHigh || isMedium) && intent !== 'OTHER' && intent !== 'unclassified' && !row.assigneeId) counts.followUpAi += 1;
+    if (intent === 'HUMAN_REQUEST') counts.humanNeeded += 1;
+    if (intent === 'COMPLAINT') counts.complaintsOpen += 1;
+  }
+  return counts;
+}
+
+/** Línea de contexto de segmentación real para el chatbot IA (nunca lanza). */
+export async function segmentContextLine(): Promise<string> {
+  try {
+    const rows = await prisma.conversation.findMany({
+      select: {
+        status: true, intent: true, leadType: true, urgency: true, wantsVisit: true, assigneeId: true,
+        labels: { select: { name: true } },
+      },
+    });
+    const s = computeSegments(rows as unknown as SegmentRow[]);
+    return (
+      `\n\nSegmentación actual del CRM (datos reales, conversaciones abiertas): leads calientes ${s.hotLeads}, ` +
+      `compradores ${s.buyers}, inquilinos ${s.renters}, vendedores ${s.sellers}, quieren visita ${s.visits}, ` +
+      `seguimiento prioritario ${s.followUpAi}, piden humano ${s.humanNeeded}, quejas abiertas ${s.complaintsOpen}.`
+    );
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Todas las cifras se calculan desde la base de datos. Si no hay datos,
  * devuelve 0 o listas vacías: nunca se inventa actividad.
@@ -202,6 +279,7 @@ export async function reportRoutes(app: FastifyInstance): Promise<void> {
       transferredToHuman,
       pendingConversations: pendingFollowUp,
       intentDistribution,
+      segments: computeSegments(intentRows as unknown as SegmentRow[]),
       contactCount: await prisma.contact.count(),
       open,
       pending,
