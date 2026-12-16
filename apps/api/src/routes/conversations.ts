@@ -6,7 +6,7 @@ import type { Channel, ConversationStatus, Priority } from '@nexo/shared';
 import { prisma } from '../db';
 import { assertTransition, nextStatus } from '../domain/conversation-state';
 import { runAutomations } from '../domain/automations';
-import { NotFoundError } from '../domain/errors';
+import { DomainError, NotFoundError } from '../domain/errors';
 import { emitConversation, emitInbox } from '../realtime';
 import { requireAuth } from '../security/auth';
 import { toConversationDTO, toMessageDTO } from '../utils/dto';
@@ -201,6 +201,10 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       })
       .parse(request.body);
     const conversation = await loadConversation(request.params.id);
+    // Guardarraíl HITL para agentes externos: con clave API no se responde en modo HUMAN.
+    if (request.apiKey && conversation.automationMode === 'HUMAN') {
+      throw new DomainError('La conversación está en modo humano; la clave API no puede responder', 409, 'AUTOMATION_MODE_HUMAN');
+    }
     const senderId = request.user!.sub;
     const message = await prisma.message.create({
       data: {
@@ -248,6 +252,17 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       console.warn(`[${adapter.id}] entrega fallida en conversación ${conversation.id}:`, delivery.detail);
     }
 
+    if (request.apiKey) {
+      await prisma.auditLog.create({
+        data: {
+          userId: senderId,
+          action: 'API_KEY_MESSAGE_SENT',
+          targetType: 'Conversation',
+          targetId: conversation.id,
+          metadata: { apiKeyId: request.apiKey.id, apiKeyName: request.apiKey.name, auth: 'api_key', delivered: delivery.delivered } as never,
+        },
+      }).catch(() => undefined);
+    }
     const dto = toMessageDTO(message);
     emitInbox('message:new', dto);
     emitConversation('message:new', conversation.id, dto);

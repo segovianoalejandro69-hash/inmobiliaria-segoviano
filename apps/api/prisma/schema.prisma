@@ -115,6 +115,7 @@ model User {
   automations  AutomationRule[]
   auditLogs    AuditLog[] @relation("AuditAuthor")
   sessions     AuditLog[] @relation("AuditTargetUser")
+  apiKeys      ApiKey[]   @relation("ApiKeyCreator")
 
   @@index([teamId])
   @@index([role])
@@ -396,6 +397,27 @@ model AuditLog {
 
   @@index([createdAt])
   @@index([userId])
+}
+
+/// Clave API de sistema para agentes externos (Muse for Meta, n8n). Solo se guarda el hash SHA-256.
+model ApiKey {
+  id          String    @id @default(cuid())
+  name        String
+  prefix      String    @unique
+  keyHash     String    @unique
+  role        Role      @default(ADMIN)
+  scopes      String[]  @default([])
+  createdById String
+  createdBy   User      @relation("ApiKeyCreator", fields: [createdById], references: [id], onDelete: Cascade)
+  expiresAt   DateTime?
+  revokedAt   DateTime?
+  lastUsedAt  DateTime?
+  lastUsedIp  String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([prefix])
+  @@index([revokedAt])
 }
 
 model OutboxEvent {

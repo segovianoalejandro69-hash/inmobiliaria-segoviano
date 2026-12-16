@@ -6,6 +6,7 @@ import type { User } from '@prisma/client';
 import { env } from '../config/env';
 import { prisma } from '../db';
 import { ForbiddenError, UnauthorizedError } from '../domain/errors';
+import { apiKeyFromRequest, requiredScopesFor, verifyApiKey } from './api-key';
 
 export interface AuthClaims extends JwtPayload {
   sub: string;
@@ -84,6 +85,29 @@ export function clearAuthCookie(reply: FastifyReply): void {
  * Guarda los claims en `request.user`.
  */
 export async function requireAuth(request: FastifyRequest): Promise<void> {
+  // Clave API de sistema (Muse for Meta, n8n…): header x-api-key o Bearer nx_live_…
+  if (request.apiKey && request.user) return; // ya verificada en esta petición (requireRole la llama otra vez)
+  const presentedKey = apiKeyFromRequest(request);
+  if (presentedKey) {
+    const verified = await verifyApiKey(presentedKey, request);
+    if (!verified) throw new UnauthorizedError('Clave de API inválida, caducada o revocada');
+    const required = requiredScopesFor(request.method, request.url);
+    if (required === 'DENY' || required === null) {
+      throw new ForbiddenError('Las claves API no pueden usar esta ruta');
+    }
+    if (!required.some((scope) => verified.key.scopes.includes(scope))) {
+      throw new ForbiddenError('La clave API no tiene el permiso necesario para esta ruta');
+    }
+    request.user = { sub: verified.systemUser.id, email: verified.systemUser.email, role: verified.key.role };
+    request.apiKey = {
+      id: verified.key.id,
+      name: verified.key.name,
+      scopes: verified.key.scopes,
+      role: verified.key.role,
+    };
+    return;
+  }
+
   const token = tokenFromRequest(request);
   if (!token) throw new UnauthorizedError('Falta el token de autenticación');
   const claims = decodeToken(token);

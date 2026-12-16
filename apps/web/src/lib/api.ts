@@ -594,6 +594,38 @@ export async function saveAssistantConfig(
   return request<AssistantConfig>('/assistant-config', { method: 'PUT', body: payload });
 }
 
+/** Clave API de sistema (respuesta de listado: nunca incluye el secreto). */
+export interface ApiKeyDTO {
+  id: string;
+  name: string;
+  prefix: string;
+  role: string;
+  scopes: string[];
+  active: boolean;
+  revokedAt: string | null;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  lastUsedIp: string | null;
+  createdAt: string;
+}
+
+/** Resultado de crear una clave: el secreto en claro se muestra UNA sola vez. */
+export interface CreatedApiKeyDTO extends Omit<ApiKeyDTO, 'active' | 'revokedAt' | 'lastUsedAt' | 'lastUsedIp'> {
+  apiKey: string;
+}
+
+export async function listApiKeys(): Promise<ApiKeyDTO[]> {
+  return request<ApiKeyDTO[]>('/api-keys');
+}
+
+export async function createApiKey(payload: { name: string; role?: string; scopes?: string[]; expiresInDays?: number }): Promise<CreatedApiKeyDTO> {
+  return request<CreatedApiKeyDTO>('/api-keys', { method: 'POST', body: payload });
+}
+
+export async function revokeApiKey(id: string): Promise<{ ok: boolean; id: string; revoked: boolean }> {
+  return request(`/api-keys/${id}`, { method: 'DELETE' });
+}
+
 export async function getReport(): Promise<ReportOverviewDTO> {
   try {
     return await request('/reports/overview');

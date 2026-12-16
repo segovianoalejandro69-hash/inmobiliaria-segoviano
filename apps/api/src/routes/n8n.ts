@@ -12,6 +12,7 @@ import { getRawBody } from '../http/raw-body';
 import { emitConversation, emitInbox } from '../realtime';
 import { requireAuth } from '../security/auth';
 import { verifyHmacSha256, verifyVerifyToken } from '../security/hmac';
+import { verifyApiKey } from '../security/api-key';
 import { toMessageDTO } from '../utils/dto';
 
 const replySchema = z.object({
@@ -26,21 +27,29 @@ function header(request: FastifyRequest, name: string): string | undefined {
 }
 
 /**
- * Autenticación de n8n -> CRM. Dos opciones, ambas con el mismo secreto:
- *  1) X-Nexo-Signature: sha256=<HMAC del body> (recomendado).
- *  2) X-Nexo-Api-Key: <secreto> (útil cuando n8n no puede calcular HMAC).
+ * Autenticación de n8n -> CRM (compatibilidad total con el mecanismo actual):
+ *  1) X-Nexo-Api-Key / X-Api-Key con una ApiKey de sistema (scope `n8n:reply`).
+ *  2) X-Nexo-Api-Key con el secreto legacy N8N_WEBHOOK_SECRET.
+ *  3) X-Nexo-Signature: sha256=<HMAC del body> con N8N_WEBHOOK_SECRET.
+ * Devuelve la identidad usada (para auditoría) sin exponer secretos.
  */
-function verifyN8nSignature(request: FastifyRequest): void {
-  if (!env.N8N_WEBHOOK_SECRET) throw new DomainError('Integración n8n sin configurar', 503, 'N8N_NOT_CONFIGURED');
-  const apiKey = header(request, 'x-nexo-api-key');
-  if (apiKey) {
-    if (!verifyVerifyToken(env.N8N_WEBHOOK_SECRET, apiKey)) throw new UnauthorizedError('Clave de API inválida');
-    return;
+async function verifyN8nSignature(request: FastifyRequest): Promise<{ apiKeyId?: string }> {
+  const presented = header(request, 'x-api-key') || header(request, 'x-nexo-api-key');
+  if (presented) {
+    if (env.N8N_WEBHOOK_SECRET && verifyVerifyToken(env.N8N_WEBHOOK_SECRET, presented)) return {};
+    const verified = await verifyApiKey(presented, request).catch(() => null);
+    if (verified && verified.key.scopes.includes('n8n:reply')) {
+      request.apiKey = { id: verified.key.id, name: verified.key.name, scopes: verified.key.scopes, role: verified.key.role };
+      return { apiKeyId: verified.key.id };
+    }
+    throw new UnauthorizedError('Clave de API inválida');
   }
+  if (!env.N8N_WEBHOOK_SECRET) throw new DomainError('Integración n8n sin configurar', 503, 'N8N_NOT_CONFIGURED');
   const raw = getRawBody(request);
   if (!raw || !verifyHmacSha256(env.N8N_WEBHOOK_SECRET, raw, header(request, 'x-nexo-signature'))) {
     throw new UnauthorizedError('Firma HMAC inválida');
   }
+  return {};
 }
 
 export async function n8nRoutes(app: FastifyInstance): Promise<void> {
@@ -53,7 +62,7 @@ export async function n8nRoutes(app: FastifyInstance): Promise<void> {
    * - No reenvía el mensaje saliente a n8n (sin ciclos infinitos).
    */
   app.post('/integrations/n8n/reply', async (request) => {
-    verifyN8nSignature(request);
+    const n8nAuth = await verifyN8nSignature(request);
     const input = replySchema.parse(request.body);
 
     // El delivery_id debe corresponder a un evento REAL entregado por el CRM.
@@ -156,7 +165,7 @@ export async function n8nRoutes(app: FastifyInstance): Promise<void> {
         action: 'N8N_REPLY',
         targetType: 'Conversation',
         targetId: conversation.id,
-        metadata: { deliveryId: input.delivery_id, delivered: deliveryResult.delivered } as Prisma.InputJsonValue,
+        metadata: { deliveryId: input.delivery_id, delivered: deliveryResult.delivered, ...(n8nAuth.apiKeyId ? { apiKeyId: n8nAuth.apiKeyId, auth: 'api_key' } : {}) } as Prisma.InputJsonValue,
       },
     });
     // Intencionalmente NO se llama a enqueueWebhookEvent: evitar ciclos.

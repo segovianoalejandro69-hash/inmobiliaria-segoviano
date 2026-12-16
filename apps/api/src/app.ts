@@ -33,7 +33,7 @@ export async function buildApp(): Promise<FastifyInstance> {
     logger: {
       level: env.NODE_ENV === 'production' ? 'warn' : 'info',
       transport: undefined,
-      redact: ['req.headers.authorization', 'req.headers.cookie'],
+      redact: ['req.headers.authorization', 'req.headers.cookie', 'req.headers.x-api-key', 'req.headers["x-nexo-api-key"]'],
     },
     bodyLimit: 2 * 1024 * 1024,
     trustProxy: true,
