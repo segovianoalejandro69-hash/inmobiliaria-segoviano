@@ -86,7 +86,9 @@ export function apiKeyFromRequest(request: FastifyRequest): string | null {
 }
 
 function parseApiKey(raw: string): { prefix: string } | null {
-  const match = raw.match(/^nx_live_([A-Za-z0-9_-]{4,32})_[A-Za-z0-9_-]{20,}$/);
+  // El prefijo tiene longitud FIJA (6 bytes aleatorios → 8 caracteres base64url):
+  // anclarlo evita que el `_` del secreto se confunda con el separador.
+  const match = raw.match(/^nx_live_([A-Za-z0-9_-]{8})_([A-Za-z0-9_-]{32,})$/);
   return match ? { prefix: match[1] } : null;
 }
 
